@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  GraphCanvas,
+  darkTheme,
+  lightTheme,
+  type GraphCanvasRef,
+  type GraphEdge,
+  type GraphNode,
+  type Theme,
+} from 'reagraph'
 import { SelectorTema } from './SelectorTema'
 import type { Tema } from './useTema'
 import type { Vista } from './useVista'
@@ -17,22 +26,20 @@ interface NodoDemo {
   readonly codigo: string
   readonly uc: number
   readonly nombre: string
-  readonly x: number
-  readonly y: number
   readonly r: number
   readonly sector: 'matematica' | 'programacion' | 'datos' | 'ciencias' | 'sistemas'
 }
 
 const NODOS_DEMO: readonly NodoDemo[] = [
-  { id: 'mat1', codigo: '0821101', uc: 4, nombre: 'Matemática I', x: -160, y: -40, r: 10, sector: 'matematica' },
-  { id: 'mat2', codigo: '0822201', uc: 4, nombre: 'Matemática II', x: -45, y: -90, r: 9, sector: 'matematica' },
-  { id: 'fis1', codigo: '0831201', uc: 4, nombre: 'Física I', x: -30, y: 45, r: 8, sector: 'ciencias' },
-  { id: 'prog1', codigo: '0412201', uc: 4, nombre: 'Programación I', x: 75, y: -25, r: 10, sector: 'programacion' },
-  { id: 'prog2', codigo: '0413301', uc: 4, nombre: 'Programación II', x: 165, y: 30, r: 9, sector: 'programacion' },
-  { id: 'bd1', codigo: '0425401', uc: 4, nombre: 'Base de Datos I', x: 235, y: -45, r: 8, sector: 'datos' },
-  { id: 'sis1', codigo: '0433301', uc: 3, nombre: 'Sistemas Digitales', x: 75, y: 95, r: 7, sector: 'sistemas' },
-  { id: 'mat3', codigo: '0823301', uc: 4, nombre: 'Matemática III', x: 55, y: -145, r: 8, sector: 'matematica' },
-  { id: 'fis2', codigo: '0832301', uc: 4, nombre: 'Física II', x: -120, y: 95, r: 7, sector: 'ciencias' },
+  { id: 'mat1', codigo: '0821101', uc: 4, nombre: 'Matemática I', r: 10, sector: 'matematica' },
+  { id: 'mat2', codigo: '0822201', uc: 4, nombre: 'Matemática II', r: 8, sector: 'matematica' },
+  { id: 'fis1', codigo: '0831201', uc: 4, nombre: 'Física I', r: 8, sector: 'ciencias' },
+  { id: 'prog1', codigo: '0412201', uc: 4, nombre: 'Programación I', r: 10, sector: 'programacion' },
+  { id: 'prog2', codigo: '0413301', uc: 4, nombre: 'Programación II', r: 8, sector: 'programacion' },
+  { id: 'bd1', codigo: '0425401', uc: 4, nombre: 'Base de Datos I', r: 7, sector: 'datos' },
+  { id: 'sis1', codigo: '0433301', uc: 3, nombre: 'Sistemas Digitales', r: 7, sector: 'sistemas' },
+  { id: 'mat3', codigo: '0823301', uc: 4, nombre: 'Matemática III', r: 7, sector: 'matematica' },
+  { id: 'fis2', codigo: '0832301', uc: 4, nombre: 'Física II', r: 7, sector: 'ciencias' },
 ]
 
 const ARISTAS_DEMO: readonly (readonly [string, string])[] = [
@@ -46,23 +53,6 @@ const ARISTAS_DEMO: readonly (readonly [string, string])[] = [
   ['prog2', 'bd1'],
 ]
 
-interface Camara {
-  readonly x: number
-  readonly y: number
-  readonly k: number
-}
-
-const CAMARA_POR_PASO: readonly Camara[] = [
-  // Paso 0: vista panorámica del grafo
-  { x: 20, y: -10, k: 1.05 },
-  // Paso 1: zoom al nodo "Matemática I" (marcar aprobada / nota)
-  { x: -160, y: -40, k: 2.35 },
-  // Paso 2: viaje al nodo "Programación I" (calculadora de parciales)
-  { x: 75, y: -25, k: 2.35 },
-  // Paso 3: vista abierta final con botón Iniciar
-  { x: 20, y: -10, k: 1.15 },
-]
-
 function GrafoFondo({
   paso,
   tema,
@@ -70,194 +60,126 @@ function GrafoFondo({
   paso: number
   tema: Tema
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const graphRef = useRef<GraphCanvasRef | null>(null)
   const tokens = useMemo(() => leerTokens(), [tema])
-  const camaraActual = useRef<Camara>({ ...CAMARA_POR_PASO[0] })
-  const pasoRef = useRef(paso)
-  pasoRef.current = paso
-  const tokensRef = useRef(tokens)
-  tokensRef.current = tokens
-  const temaRef = useRef(tema)
-  temaRef.current = tema
+  const reducido =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const { nodes, edges } = useMemo(() => {
+    const neutro = tema === 'dark' ? '#4f4c46' : '#c2bdb2'
+    const listaNodos: GraphNode[] = NODOS_DEMO.map((n) => ({
+      id: n.id,
+      label: n.nombre,
+      fill: neutro,
+      size: n.r,
+    }))
+    const listaAristas: GraphEdge[] = ARISTAS_DEMO.map(([a, b]) => ({
+      id: `${a}->${b}`,
+      source: a,
+      target: b,
+      size: 1.3,
+    }))
+    return { nodes: listaNodos, edges: listaAristas }
+  }, [tema])
+
+  const nodoFoco = paso === 1 ? 'mat1' : paso === 2 ? 'prog1' : null
+  const selections = useMemo(() => (nodoFoco ? [nodoFoco] : []), [nodoFoco])
+  const actives = useMemo(() => {
+    if (!nodoFoco) return []
+    const ids = new Set<string>([nodoFoco])
+    for (const [a, b] of ARISTAS_DEMO) {
+      if (a === nodoFoco || b === nodoFoco) {
+        ids.add(a)
+        ids.add(b)
+        ids.add(`${a}->${b}`)
+      }
+    }
+    return [...ids]
+  }, [nodoFoco])
+
+  const theme = useMemo<Theme>(() => {
+    const base = tema === 'dark' ? darkTheme : lightTheme
+    const esOscuro = tema === 'dark'
+    return {
+      ...base,
+      canvas: {
+        ...base.canvas,
+        background: tokens.void,
+      },
+      node: {
+        ...base.node,
+        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
+        inactiveOpacity: nodoFoco ? 0.28 : 1,
+        label: {
+          ...base.node.label,
+          color: esOscuro ? '#f3f1eb' : '#1a1917',
+          stroke: tokens.void,
+          activeColor: esOscuro ? '#ffffff' : '#0f172a',
+          backgroundColor: tokens.void,
+          backgroundOpacity: 0.78,
+          padding: 2,
+          radius: 3,
+        },
+      },
+      ring: {
+        ...base.ring,
+        fill: esOscuro ? '#7aa2c9' : '#2b5b84',
+        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
+      },
+      edge: {
+        ...base.edge,
+        fill: tokens.edgeCross,
+        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
+        opacity: nodoFoco ? 0.25 : 0.48,
+        selectedOpacity: 0.95,
+        inactiveOpacity: 0.08,
+      },
+      arrow: {
+        ...base.arrow,
+        fill: tokens.edgeCross,
+        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
+      },
+    }
+  }, [tema, tokens, nodoFoco])
 
   useEffect(() => {
-    let raf = 0
-    const mapa = new Map(NODOS_DEMO.map((n) => [n.id, n]))
-    const reducido =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const dibujar = (ahora: number) => {
-      raf = requestAnimationFrame(dibujar)
-      const canvas = canvasRef.current
-      if (!canvas) return
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-
-      const w = canvas.clientWidth
-      const h = canvas.clientHeight
-      if (w === 0 || h === 0) return
-
-      const dpr = window.devicePixelRatio || 1
-      const wPx = Math.round(w * dpr)
-      const hPx = Math.round(h * dpr)
-      if (canvas.width !== wPx || canvas.height !== hPx) {
-        canvas.width = wPx
-        canvas.height = hPx
-      }
-
-      const p = pasoRef.current
-      const objetivo = CAMARA_POR_PASO[p] ?? CAMARA_POR_PASO[0]
-      const factor = reducido ? 1 : 0.08
-      camaraActual.current = {
-        x: camaraActual.current.x + (objetivo.x - camaraActual.current.x) * factor,
-        y: camaraActual.current.y + (objetivo.y - camaraActual.current.y) * factor,
-        k: camaraActual.current.k + (objetivo.k - camaraActual.current.k) * factor,
-      }
-
-      const { x: cx, y: cy, k } = camaraActual.current
-      const tok = tokensRef.current
-      const esOscuro = temaRef.current === 'dark'
-      const colorSuperficie = esOscuro ? '#181b21' : '#fcfbf8'
-      const colorBorde = esOscuro ? '#2d333f' : '#d4cec2'
-      const colorTexto = esOscuro ? '#eceef2' : '#181a1f'
-      const colorTextoSuave = esOscuro ? '#9ca3af' : '#525866'
-      const nodoFoco = p === 1 ? 'mat1' : p === 2 ? 'prog1' : null
-      const t = ahora * 0.001
-
-      ctx.save()
-      ctx.scale(dpr, dpr)
-      ctx.fillStyle = tok.void
-      ctx.fillRect(0, 0, w, h)
-
-      // Desplaza ligeramente el centro a la izquierda en escritorio cuando hay tarjeta a la derecha
-      const centroX = w >= 768 && (p === 1 || p === 2) ? w * 0.36 : w * 0.5
-      const centroY = h * 0.5
-      const tx = centroX - cx * k
-      const ty = centroY - cy * k
-
-      ctx.translate(tx, ty)
-      ctx.scale(k, k)
-
-      // Dot-grid sutil
-      const pasoGrid = 36
-      const x0 = Math.floor(-tx / k / pasoGrid) * pasoGrid
-      const y0 = Math.floor(-ty / k / pasoGrid) * pasoGrid
-      const x1 = (w - tx) / k
-      const y1 = (h - ty) / k
-      const pt = 1 / k
-      ctx.fillStyle = colorBorde
-      ctx.globalAlpha = 0.45
-      for (let gx = x0; gx <= x1; gx += pasoGrid) {
-        for (let gy = y0; gy <= y1; gy += pasoGrid) {
-          ctx.fillRect(gx - pt * 0.5, gy - pt * 0.5, pt, pt)
-        }
-      }
-
-      // Aristas tenues en reposo
-      for (const [idA, idB] of ARISTAS_DEMO) {
-        const a = mapa.get(idA)!
-        const b = mapa.get(idB)!
-        const conectada = nodoFoco !== null && (idA === nodoFoco || idB === nodoFoco)
-
-        ctx.globalAlpha = nodoFoco === null ? 0.2 : conectada ? 0.85 : 0.07
-        ctx.strokeStyle = conectada ? (esOscuro ? '#38bdf8' : '#1d4ed8') : tok.edgeCross
-        ctx.lineWidth = (conectada ? 1.5 : 0.9) / Math.sqrt(k)
-        ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        ctx.lineTo(b.x, b.y)
-        ctx.stroke()
-      }
-
-      // Nodos (constelación sobria + ficha académica al enfocar)
-      for (let i = 0; i < NODOS_DEMO.length; i++) {
-        const n = NODOS_DEMO[i]
-        const dx = reducido ? 0 : Math.sin(t * 0.9 + i) * 1.1
-        const dy = reducido ? 0 : Math.cos(t * 0.8 + i * 1.3) * 1.1
-        const nx = n.x + dx
-        const ny = n.y + dy
-        const esFoco = nodoFoco === n.id
-        const esVecino =
-          nodoFoco !== null &&
-          ARISTAS_DEMO.some(
-            ([a, b]) =>
-              (a === nodoFoco && b === n.id) || (b === nodoFoco && a === n.id),
-          )
-        const atenuado = nodoFoco !== null && !esFoco && !esVecino
-        const colorSector = tok.sector[n.sector]
-
-        if (esFoco) {
-          const wCard = 148 / k
-          const hCard = 38 / k
-          const xCard = nx - wCard / 2
-          const yCard = ny - hCard / 2
-          ctx.globalAlpha = 1
-          ctx.fillStyle = colorSuperficie
-          ctx.beginPath()
-          ctx.roundRect(xCard, yCard, wCard, hCard, 4 / k)
-          ctx.fill()
-          ctx.strokeStyle = colorSector
-          ctx.lineWidth = 1.6 / k
-          ctx.stroke()
-
-          ctx.fillStyle = colorSector
-          ctx.beginPath()
-          ctx.roundRect(xCard + 5 / k, yCard + 7 / k, 3 / k, hCard - 14 / k, 1.5 / k)
-          ctx.fill()
-
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'top'
-          ctx.fillStyle = colorTextoSuave
-          ctx.font = `400 ${9.5 / k}px "IBM Plex Mono", monospace`
-          ctx.fillText(`${n.codigo} · ${n.uc} UC`, xCard + 13 / k, yCard + 6 / k)
-          ctx.fillStyle = colorTexto
-          ctx.font = `600 ${11.5 / k}px "IBM Plex Sans", system-ui, sans-serif`
-          ctx.fillText(n.nombre, xCard + 13 / k, yCard + 18 / k)
-          continue
-        }
-
-        ctx.globalAlpha = atenuado ? 0.14 : 1
-        ctx.fillStyle = colorSuperficie
-        ctx.beginPath()
-        ctx.arc(nx, ny, n.r, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.strokeStyle = colorSector
-        ctx.lineWidth = (esVecino ? 2 : 1.5) / k
-        ctx.stroke()
-
-        if (esVecino) {
-          ctx.fillStyle = colorSector
-          ctx.beginPath()
-          ctx.arc(nx, ny, n.r * 0.45, 0, Math.PI * 2)
-          ctx.fill()
-        }
-
-        ctx.globalAlpha = atenuado ? 0.12 : esVecino ? 0.95 : 0.75
-        ctx.fillStyle = esVecino ? colorTexto : colorTextoSuave
-        ctx.font = `${esVecino ? '500' : '400'} ${10.5 / k}px "IBM Plex Sans", system-ui, sans-serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'top'
-        ctx.lineJoin = 'round'
-        ctx.lineWidth = 3 / k
-        ctx.strokeStyle = tok.void
-        ctx.strokeText(n.nombre, nx, ny + n.r + 5 / k)
-        ctx.fillText(n.nombre, nx, ny + n.r + 5 / k)
-      }
-
-      ctx.restore()
+    const ref = graphRef.current
+    if (!ref) return
+    if (nodoFoco) {
+      ref.centerGraph([nodoFoco], { animated: !reducido })
+    } else {
+      ref.fitNodesInView(undefined, { animated: !reducido })
     }
+  }, [nodoFoco, reducido])
 
-    raf = requestAnimationFrame(dibujar)
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  return <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
+  return (
+      <GraphCanvas
+        ref={graphRef}
+        nodes={nodes}
+        edges={edges}
+        theme={theme}
+        layoutType="forceDirected2d"
+        cameraMode="pan"
+        layoutOverrides={{
+          nodeStrength: -550,
+          linkDistance: 105,
+          centerInertia: 0.6,
+        }}
+        edgeInterpolation="curved"
+        edgeArrowPosition="end"
+        animated={!reducido}
+        selections={selections}
+        actives={actives}
+      />
+  )
 }
 
 /**
- * Inicio con scrollytelling sobre un grafo real:
+ * Inicio con scrollytelling sobre un grafo real de `reagraph`:
  * - Paso 0: Vista general del grafo detrás
- * - Paso 1: Zoom a un nodo mostrando cómo registrar si se aprobó o no
+ * - Paso 1: Enfoque en un nodo mostrando cómo registrar si se aprobó o no
  * - Paso 2: Viaje a otro nodo mostrando el uso de la calculadora
  * - Paso 3: Cierre con botón Iniciar para abrir el grafo
  */
@@ -299,7 +221,7 @@ export function Inicio({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-void text-ink">
-      {/* Grafo fijo de fondo controlado por el scroll */}
+      {/* Grafo Reagraph fijo de fondo controlado por el scroll */}
       <div className="pointer-events-none absolute inset-0">
         <GrafoFondo paso={paso} tema={tema} />
       </div>

@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -26,6 +28,10 @@ import {
   desplazamientoCromo,
   franjaDelPanel,
 } from './panel'
+
+const GrafoReagraph = lazy(() =>
+  import('../view/GrafoReagraph').then((m) => ({ default: m.GrafoReagraph })),
+)
 import {
   ANCHO_MINIMO_GRAFO,
   debeColapsar,
@@ -157,6 +163,7 @@ export function App() {
   )
 
   const [hover, setHover] = useState<string | null>(null)
+  const [modo3D, setModo3D] = useState(false)
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [orden, setOrden] = useState<OrdenCamara | null>(null)
   const nonce = useRef(0)
@@ -421,23 +428,52 @@ export function App() {
 
   return (
     <div className="relative h-full w-full">
-      <GrafoObsidian
-        grafo={grafo}
-        resaltado={resaltado}
-        sectorFiltrado={sectorFiltrado}
-        semestreFiltrado={semestreFiltrado}
-        estadoFiltrado={estadoFiltrado}
-        estados={estados}
-        progresoActivo={progresoActivo}
-        franjaPanel={materia === null ? SIN_PANEL : franjaDelPanel(forma, ancho, alto)}
-        onHover={setHover}
-        onSelect={setSeleccion}
-        movimientoReducido={movimientoReducido}
-        nombreSeleccion={materia?.nombre ?? null}
-        onVerLista={() => irAVista('plan')}
-        orden={orden}
-        tema={tema}
-      />
+      {modo3D ? (
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center text-xs text-ink-muted">
+              Cargando vista 3D…
+            </div>
+          }
+        >
+          <GrafoReagraph
+            grafo={grafo}
+            resaltado={resaltado}
+            seleccion={seleccion}
+            sectorFiltrado={sectorFiltrado}
+            semestreFiltrado={semestreFiltrado}
+            estadoFiltrado={estadoFiltrado}
+            estados={estados}
+            progresoActivo={progresoActivo}
+            onHover={setHover}
+            onSelect={setSeleccion}
+            movimientoReducido={movimientoReducido}
+            nombreSeleccion={materia?.nombre ?? null}
+            onVerLista={() => irAVista('plan')}
+            orden={orden}
+            tema={tema}
+            modo3D
+          />
+        </Suspense>
+      ) : (
+        <GrafoObsidian
+          grafo={grafo}
+          resaltado={resaltado}
+          sectorFiltrado={sectorFiltrado}
+          semestreFiltrado={semestreFiltrado}
+          estadoFiltrado={estadoFiltrado}
+          estados={estados}
+          progresoActivo={progresoActivo}
+          franjaPanel={materia === null ? SIN_PANEL : franjaDelPanel(forma, ancho, alto)}
+          onHover={setHover}
+          onSelect={setSeleccion}
+          movimientoReducido={movimientoReducido}
+          nombreSeleccion={materia?.nombre ?? null}
+          onVerLista={() => irAVista('plan')}
+          orden={orden}
+          tema={tema}
+        />
+      )}
 
       {/* Cromo 2D. `pointer-events-none` deja que el ratón llegue al lienzo;
           cada isla lo vuelve a activar para sí. */}
@@ -499,7 +535,13 @@ export function App() {
           </div>
           <Controles
             onVistaInicial={() => setOrden({ tipo: 'inicial', nonce: (nonce.current += 1) })}
-            onReagitar={() => setOrden({ tipo: 'reagitar', nonce: (nonce.current += 1) })}
+            onReagitar={
+              modo3D
+                ? undefined
+                : () => setOrden({ tipo: 'reagitar', nonce: (nonce.current += 1) })
+            }
+            modo3D={modo3D}
+            onAlternar3D={() => setModo3D((v) => !v)}
           />
           <AyudaTeclado
             abierta={ayudaAbierta}

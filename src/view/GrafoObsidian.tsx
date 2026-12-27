@@ -100,6 +100,32 @@ function dibujarDotGrid(
   k: number,
   color: string,
 ) {
+  // Capa 1: sub-rejilla sutil con ligero parallax
+  const pasoFondo = k < 0.5 ? 144 : 72
+  const ptx = tx * 0.85
+  const pty = ty * 0.85
+  const fx0 = Math.floor(-ptx / k / pasoFondo) * pasoFondo
+  const fy0 = Math.floor(-pty / k / pasoFondo) * pasoFondo
+  const fx1 = (ancho - ptx) / k
+  const fy1 = (alto - pty) / k
+
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const dpr = window.devicePixelRatio || 1
+  ctx.scale(dpr, dpr)
+  ctx.translate(ptx, pty)
+  ctx.scale(k, k)
+  ctx.fillStyle = color
+  ctx.globalAlpha = 0.22
+  const ptBg = 0.9 / k
+  for (let x = fx0; x <= fx1; x += pasoFondo) {
+    for (let y = fy0; y <= fy1; y += pasoFondo) {
+      ctx.fillRect(x - ptBg * 0.5, y - ptBg * 0.5, ptBg, ptBg)
+    }
+  }
+  ctx.restore()
+
+  // Capa 2: retícula principal sincronizada con el plano
   const paso = k < 0.5 ? 72 : 36
   const x0 = -tx / k
   const y0 = -ty / k
@@ -107,14 +133,30 @@ function dibujarDotGrid(
   const y1 = (alto - ty) / k
   const inicioX = Math.floor(x0 / paso) * paso
   const inicioY = Math.floor(y0 / paso) * paso
-  const radioPunto = 1 / k
+  const radioPunto = 1.2 / k
 
   ctx.fillStyle = color
-  ctx.globalAlpha = 0.45
+  ctx.globalAlpha = 0.5
   for (let x = inicioX; x <= x1; x += paso) {
     for (let y = inicioY; y <= y1; y += paso) {
       ctx.fillRect(x - radioPunto * 0.5, y - radioPunto * 0.5, radioPunto, radioPunto)
     }
+  }
+}
+
+function puntoBezier(
+  x1: number,
+  y1: number,
+  cx: number,
+  cy: number,
+  x2: number,
+  y2: number,
+  t: number,
+): { x: number; y: number } {
+  const u = 1 - t
+  return {
+    x: u * u * x1 + 2 * u * t * cx + t * t * x2,
+    y: u * u * y1 + 2 * u * t * cy + t * t * y2,
   }
 }
 
@@ -417,7 +459,7 @@ export function GrafoObsidian({
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
-      const dpr = window.devicePixelRatio || 1
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const wPx = Math.round(tamano.ancho * dpr)
       const hPx = Math.round(tamano.alto * dpr)
       if (canvas.width !== wPx || canvas.height !== hPx) {
@@ -437,8 +479,11 @@ export function GrafoObsidian({
 
       const { x: tx, y: ty, k } = transformRef.current
       const esOscuro = tm === 'dark'
-      const colorSuperficie = esOscuro ? '#181b21' : '#fcfbf8'
+      const colorSuperficie = esOscuro ? '#1b1f27' : '#fcfbf8'
+      const colorSuperficieBaja = esOscuro ? '#13161c' : '#efeae0'
       const colorBorde = esOscuro ? '#2d333f' : '#d4cec2'
+      const colorBisel = esOscuro ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.9)'
+      const colorSombraFuerte = esOscuro ? 'rgba(0, 0, 0, 0.78)' : 'rgba(15, 23, 42, 0.26)'
       const colorTexto = esOscuro ? '#eceef2' : '#181a1f'
       const colorTextoSuave = esOscuro ? '#9ca3af' : '#525866'
       const colorAncestro = esOscuro ? '#38bdf8' : '#0369a1'
@@ -452,14 +497,26 @@ export function GrafoObsidian({
       ctx.translate(tx, ty)
       ctx.scale(k, k)
 
-      // 0. Retícula técnica sutil
+      // 0. Retícula técnica con parallax
       dibujarDotGrid(ctx, tamano.ancho, tamano.alto, tx, ty, k, colorBorde)
 
-      // 1. Aristas (tenues en reposo estilo Obsidian)
-      for (const l of enlaces) {
+      // 1. Vectores en curvas Bézier cuadráticas + partículas en conexiones activas
+      for (let li = 0; li < enlaces.length; li++) {
+        const l = enlaces[li]
         const s = l.source as NodoSim
         const t = l.target as NodoSim
         if (s.x === undefined || t.x === undefined) continue
+
+        const dx = t.x - s.x
+        const dy = t.y - s.y
+        const dist = Math.hypot(dx, dy)
+        if (dist < 1) continue
+
+        const nx = -dy / dist
+        const ny = dx / dist
+        const curva = Math.min(44, dist * 0.14) * (li % 2 === 0 ? 1 : -0.75)
+        const cx = (s.x + t.x) * 0.5 + nx * curva
+        const cy = (s.y + t.y) * 0.5 + ny * curva
 
         let enCono = true
         if (res !== null) {
@@ -470,9 +527,9 @@ export function GrafoObsidian({
         }
 
         const ambosVisibles = !filtrada(s.materia) && !filtrada(t.materia)
-        let alpha = ambosVisibles ? 0.18 : 0.04
+        let alpha = ambosVisibles ? 0.22 : 0.04
         let color = l.tipo === 'cruce-sector' ? tok.edgeCross : tok.edgeIntra
-        let ancho = 0.9 / Math.sqrt(k)
+        let ancho = 0.95 / Math.sqrt(k)
 
         if (l.tipo === 'correquisito') {
           color = tok.edgeCorreq
@@ -481,10 +538,11 @@ export function GrafoObsidian({
           ctx.setLineDash([])
         }
 
+        const activaEnCono = res !== null && enCono && ambosVisibles
         if (res !== null) {
-          if (enCono && ambosVisibles) {
-            alpha = 0.88
-            ancho = 1.5 / Math.sqrt(k)
+          if (activaEnCono) {
+            alpha = 0.9
+            ancho = 1.7 / Math.sqrt(k)
             if (l.tipo !== 'correquisito') {
               const esAncestro =
                 res.ancestros.has(l.hastaId) || l.hastaId === res.activo
@@ -496,46 +554,78 @@ export function GrafoObsidian({
           }
         }
 
+        // Doble trazo en conexiones activas para profundidad física
+        if (activaEnCono) {
+          ctx.globalAlpha = 0.28
+          ctx.strokeStyle = colorSombraFuerte
+          ctx.lineWidth = ancho * 2.4
+          ctx.beginPath()
+          ctx.moveTo(s.x, s.y)
+          ctx.quadraticCurveTo(cx, cy, t.x, t.y)
+          ctx.stroke()
+
+          const grad = ctx.createLinearGradient(s.x, s.y, t.x, t.y)
+          grad.addColorStop(0, color)
+          grad.addColorStop(0.5, esOscuro ? '#f8fafc' : color)
+          grad.addColorStop(1, color)
+          ctx.strokeStyle = grad
+        } else {
+          ctx.strokeStyle = color
+        }
+
         ctx.globalAlpha = alpha
-        ctx.strokeStyle = color
         ctx.lineWidth = ancho
         ctx.beginPath()
         ctx.moveTo(s.x, s.y)
-        ctx.lineTo(t.x, t.y)
+        ctx.quadraticCurveTo(cx, cy, t.x, t.y)
         ctx.stroke()
 
-        // Flecha discreta en aristas activas del cono
-        if (res !== null && enCono && ambosVisibles && l.tipo !== 'correquisito') {
-          const dx = t.x - s.x
-          const dy = t.y - s.y
-          const dist = Math.hypot(dx, dy)
-          if (dist > t.radio + 4) {
-            const ux = dx / dist
-            const uy = dy / dist
-            const tipX = t.x - ux * (t.radio + 2 / k)
-            const tipY = t.y - uy * (t.radio + 2 / k)
-            const len = 5.5 / Math.sqrt(k)
-            const ang = 0.45
-            const baseAng = Math.atan2(uy, ux)
-            ctx.fillStyle = color
-            ctx.beginPath()
-            ctx.moveTo(tipX, tipY)
-            ctx.lineTo(
-              tipX - len * Math.cos(baseAng - ang),
-              tipY - len * Math.sin(baseAng - ang),
-            )
-            ctx.lineTo(
-              tipX - len * Math.cos(baseAng + ang),
-              tipY - len * Math.sin(baseAng + ang),
-            )
-            ctx.closePath()
-            ctx.fill()
+        // Flecha alineada con la tangente de la curva + partículas animadas
+        if (activaEnCono && l.tipo !== 'correquisito') {
+          const tdx = t.x - cx
+          const tdy = t.y - cy
+          const tdist = Math.hypot(tdx, tdy) || 1
+          const ux = tdx / tdist
+          const uy = tdy / tdist
+          const tipX = t.x - ux * (t.radio + 2.5 / k)
+          const tipY = t.y - uy * (t.radio + 2.5 / k)
+          const len = 6 / Math.sqrt(k)
+          const ang = 0.44
+          const baseAng = Math.atan2(uy, ux)
+
+          ctx.globalAlpha = 0.95
+          ctx.fillStyle = color
+          ctx.beginPath()
+          ctx.moveTo(tipX, tipY)
+          ctx.lineTo(
+            tipX - len * Math.cos(baseAng - ang),
+            tipY - len * Math.sin(baseAng - ang),
+          )
+          ctx.lineTo(
+            tipX - len * Math.cos(baseAng + ang),
+            tipY - len * Math.sin(baseAng + ang),
+          )
+          ctx.closePath()
+          ctx.fill()
+
+          if (!movimientoReducido) {
+            for (let p = 0; p < 2; p++) {
+              const u = (ahora * 0.00055 + p * 0.5 + (li % 5) * 0.13) % 1
+              const pt = puntoBezier(s.x, s.y, cx, cy, t.x, t.y, u)
+              ctx.save()
+              ctx.globalAlpha = Math.sin(u * Math.PI) * 0.95
+              ctx.fillStyle = esOscuro ? '#ffffff' : color
+              ctx.beginPath()
+              ctx.arc(pt.x, pt.y, 2.2 / Math.sqrt(k), 0, Math.PI * 2)
+              ctx.fill()
+              ctx.restore()
+            }
           }
         }
       }
       ctx.setLineDash([])
 
-      // 2. Nodos con zoom semántico (constelación Obsidian ↔ ficha académica)
+      // 2. Nodos táctiles con iluminación direccional (arriba-izq), gradientes y sombras
       const mostrarFichas = k >= 1.35
       const alphaZoom = clamp((k - 0.65) / 0.45, 0, 0.88)
 
@@ -548,78 +638,126 @@ export function GrafoObsidian({
         const activo = rol === 'activo'
         const estado = est.get(n.id)
 
-        let alpha = m.gate !== null ? 0.65 : 1
+        let alpha = m.gate !== null ? 0.7 : 1
         if (prog && estado) alpha *= OPACIDAD_ESTADO[estado]
         if (atenuado) alpha = 0.12
 
         const colorSector = m.gate !== null ? tok.gate : colorDeSector(tok, m.sector)
 
         if (!fuera && (mostrarFichas || activo)) {
-          // Ficha académica compacta
-          const wCard = 136 / k
-          const hCard = 34 / k
+          // Ficha académica táctil con sombra de elevación y bisel superior
+          const wCard = 138 / k
+          const hCard = 36 / k
           const xCard = n.x - wCard / 2
           const yCard = n.y - hCard / 2
-          const rCard = 4 / k
+          const rCard = 5 / k
 
+          ctx.save()
           ctx.globalAlpha = atenuado ? 0.15 : 1
-          ctx.fillStyle = colorSuperficie
+          if (activo && !atenuado) {
+            ctx.shadowColor = colorSombraFuerte
+            ctx.shadowBlur = 16
+            ctx.shadowOffsetX = 1
+            ctx.shadowOffsetY = 5
+          }
+
+          const cardGrad = ctx.createLinearGradient(xCard, yCard, xCard, yCard + hCard)
+          cardGrad.addColorStop(0, colorSuperficie)
+          cardGrad.addColorStop(1, colorSuperficieBaja)
+          ctx.fillStyle = cardGrad
           ctx.beginPath()
           ctx.roundRect(xCard, yCard, wCard, hCard, rCard)
           ctx.fill()
+          ctx.shadowColor = 'transparent'
 
           ctx.strokeStyle = activo ? colorSector : colorBorde
-          ctx.lineWidth = (activo ? 1.6 : 1) / k
+          ctx.lineWidth = (activo ? 1.7 : 1) / k
+          ctx.stroke()
+
+          // Bisel superior iluminado
+          ctx.strokeStyle = colorBisel
+          ctx.lineWidth = 1 / k
+          ctx.beginPath()
+          ctx.moveTo(xCard + rCard, yCard + 0.8 / k)
+          ctx.lineTo(xCard + wCard - rCard, yCard + 0.8 / k)
           ctx.stroke()
 
           // Indicador lateral de sector
           ctx.fillStyle = colorSector
           ctx.beginPath()
-          ctx.roundRect(xCard + 4 / k, yCard + 6 / k, 3 / k, hCard - 12 / k, 1.5 / k)
+          ctx.roundRect(xCard + 4.5 / k, yCard + 6 / k, 3 / k, hCard - 12 / k, 1.5 / k)
           ctx.fill()
 
-          // Código · U.C.
           ctx.textAlign = 'left'
           ctx.textBaseline = 'top'
           ctx.fillStyle = colorTextoSuave
           ctx.font = `400 ${9 / k}px "IBM Plex Mono", monospace`
-          const meta = `${m.codigo ?? 'S/C'} · ${m.uc} UC`
-          ctx.fillText(meta, xCard + 12 / k, yCard + 5 / k)
+          ctx.fillText(`${m.codigo ?? 'S/C'} · ${m.uc} UC`, xCard + 12 / k, yCard + 5.5 / k)
 
-          // Nombre truncado
           ctx.fillStyle = colorTexto
           ctx.font = `${activo ? '600' : '500'} ${11 / k}px "IBM Plex Sans", system-ui, sans-serif`
-          const nombre = truncarTexto(ctx, m.nombre, wCard - 18 / k)
-          ctx.fillText(nombre, xCard + 12 / k, yCard + 16 / k)
+          ctx.fillText(truncarTexto(ctx, m.nombre, wCard - 18 / k), xCard + 12 / k, yCard + 17 / k)
+          ctx.restore()
           continue
         }
 
-        // Constelación Obsidian (superficie sobria + borde fino de sector)
+        // Token físico Obsidian (gradiente radial + sombra por elevación + bisel especular)
         let radio = n.radio
-        if (prog && estado === 'disponible') radio *= 1.12
+        if (prog && estado === 'disponible') radio *= 1.15
+        const elevado = !atenuado && (enCono || (prog && estado === 'disponible'))
 
+        ctx.save()
         ctx.globalAlpha = alpha
-        ctx.fillStyle = colorSuperficie
+        if (elevado) {
+          ctx.shadowColor = colorSombraFuerte
+          ctx.shadowBlur = 12
+          ctx.shadowOffsetX = 1
+          ctx.shadowOffsetY = 4
+        }
+
+        const radGrad = ctx.createRadialGradient(
+          n.x - radio * 0.35,
+          n.y - radio * 0.35,
+          radio * 0.1,
+          n.x,
+          n.y,
+          radio,
+        )
+        radGrad.addColorStop(0, colorSuperficie)
+        radGrad.addColorStop(1, colorSuperficieBaja)
+
+        ctx.fillStyle = radGrad
         ctx.beginPath()
         ctx.arc(n.x, n.y, radio, 0, Math.PI * 2)
         ctx.fill()
+        ctx.shadowColor = 'transparent'
 
         ctx.strokeStyle = colorSector
         ctx.lineWidth = (enCono ? 2 : 1.5) / k
         ctx.stroke()
 
-        // Núcleo interior solo si está aprobada, en curso o dentro del cono
+        // Bisel especular arriba-izquierda
+        if (!atenuado) {
+          ctx.strokeStyle = colorBisel
+          ctx.lineWidth = 1 / k
+          ctx.beginPath()
+          ctx.arc(n.x, n.y, Math.max(1, radio - 1 / k), Math.PI * 1.05, Math.PI * 1.75)
+          ctx.stroke()
+        }
+
+        // Núcleo interior con brillo sutil si está aprobada, en curso o en cono
         if (
           !atenuado &&
           (enCono || (prog && (estado === 'aprobada' || estado === 'en-curso')))
         ) {
           ctx.fillStyle = colorSector
           ctx.beginPath()
-          ctx.arc(n.x, n.y, radio * 0.45, 0, Math.PI * 2)
+          ctx.arc(n.x, n.y, radio * 0.44, 0, Math.PI * 2)
           ctx.fill()
         }
+        ctx.restore()
 
-        // Etiqueta debajo en vista de constelación
+        // Etiqueta debajo
         const enSemestre = semFilt !== null && m.semestre === semFilt
         const opacidadTexto = enCono ? 1 : enSemestre ? 0.95 : alphaZoom
         if (!fuera && opacidadTexto > 0.04) {
@@ -640,9 +778,13 @@ export function GrafoObsidian({
           ctx.strokeStyle = tok.void
           const sufijo =
             m.gate !== null && enCono ? ` · ${formatearUmbral(m.gate)}` : ''
-          ctx.strokeText(m.nombre + sufijo, n.x, n.y + radio + 4 / k)
-          ctx.fillText(m.nombre + sufijo, n.x, n.y + radio + 4 / k)
+          ctx.strokeText(m.nombre + sufijo, n.x, n.y + radio + 5 / k)
+          ctx.fillText(m.nombre + sufijo, n.x, n.y + radio + 5 / k)
         }
+      }
+
+      if (res !== null && !movimientoReducido) {
+        necesitaDibujo.current = true
       }
 
       ctx.restore()
@@ -650,7 +792,7 @@ export function GrafoObsidian({
 
     raf = requestAnimationFrame(dibujar)
     return () => cancelAnimationFrame(raf)
-  }, [nodos, enlaces, tamano])
+  }, [nodos, enlaces, tamano, movimientoReducido])
 
   // ── Interacción con puntero (hover, arrastrar nodo, pan, zoom) ─────────────
   const puntero = useRef<{
