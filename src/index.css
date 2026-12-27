@@ -16,67 +16,67 @@
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Sectores de conocimiento (pigmentos académicos legibles sin bloom). */
-  --color-sector-matematica: #b45309;
-  --color-sector-formacion: #1d4ed8;
-  --color-sector-programacion: #0e7490;
-  --color-sector-sistemas: #047857;
-  --color-sector-ciencias: #be123c;
-  --color-sector-datos: #6d28d9;
-  --color-sector-grado: #a21caf;
-  --color-sector-gestion: #4d7c0f;
-  --color-sector-deportiva: #c2410c;
-  --color-sector-none: #64748b;
+  /* Sectores de conocimiento (paleta Mineral / Editorial). */
+  --color-sector-matematica: #b87d2b;
+  --color-sector-formacion: #2b5b84;
+  --color-sector-programacion: #2a7b7b;
+  --color-sector-sistemas: #3d7a5a;
+  --color-sector-ciencias: #9e3b52;
+  --color-sector-datos: #7d4e7d;
+  --color-sector-grado: #b84a39;
+  --color-sector-gestion: #6e7f3b;
+  --color-sector-deportiva: #c46d3b;
+  --color-sector-none: #7c786e;
 
-  /* Superficies y tinta (modo claro: papel técnico). */
-  --color-void: #f4f1ea;
-  --color-void-soft: #fcfbf8;
-  --color-surface-alt: #eae5db;
-  --color-hairline: #d4cec2;
-  --color-ink: #181a1f;
-  --color-ink-muted: #525866;
-  --color-ink-faint: #767c8a;
-  --color-accent: #1e3a8a;
+  /* Superficies y tinta (modo claro: papel marfil). */
+  --color-void: #f6f3ec;
+  --color-void-soft: #fcfaf5;
+  --color-surface-alt: #ece7dc;
+  --color-hairline: #dad3c5;
+  --color-ink: #1a1917;
+  --color-ink-muted: #5c5952;
+  --color-ink-faint: #858076;
+  --color-accent: #2b5b84;
 
   /* Compuertas por créditos. */
-  --color-gate: #64748b;
+  --color-gate: #7c786e;
 
   /* Anillo de foco de alto contraste. */
-  --color-focus: #1e40af;
+  --color-focus: #2b5b84;
 
   /* Aristas del grafo. */
-  --color-edge-intra: #cbd5e1;
-  --color-edge-cross: #94a3b8;
-  --color-edge-correq: #94a3b8;
+  --color-edge-intra: #d2cbbd;
+  --color-edge-cross: #a69e8e;
+  --color-edge-correq: #948d7e;
 }
 
 :root[data-theme="dark"] {
-  --color-sector-matematica: #d99b26;
-  --color-sector-formacion: #5b8def;
-  --color-sector-programacion: #2ea8bd;
-  --color-sector-sistemas: #38a87c;
-  --color-sector-ciencias: #d95b72;
-  --color-sector-datos: #9b6fe0;
-  --color-sector-grado: #c75fb0;
-  --color-sector-gestion: #7ea832;
-  --color-sector-deportiva: #d97736;
-  --color-sector-none: #94a3b8;
+  --color-sector-matematica: #d49e4c;
+  --color-sector-formacion: #6d9bc2;
+  --color-sector-programacion: #5ca8a8;
+  --color-sector-sistemas: #6ba888;
+  --color-sector-ciencias: #c96b7e;
+  --color-sector-datos: #ab7eab;
+  --color-sector-grado: #d47363;
+  --color-sector-gestion: #97a862;
+  --color-sector-deportiva: #d98c5f;
+  --color-sector-none: #858076;
 
-  --color-void: #111317;
-  --color-void-soft: #181b21;
-  --color-surface-alt: #232730;
-  --color-hairline: #2d333f;
-  --color-ink: #eceef2;
-  --color-ink-muted: #9ca3af;
-  --color-ink-faint: #6b7280;
-  --color-accent: #60a5fa;
+  --color-void: #141413;
+  --color-void-soft: #1c1b19;
+  --color-surface-alt: #262522;
+  --color-hairline: #33312d;
+  --color-ink: #ebe8e1;
+  --color-ink-muted: #a39e93;
+  --color-ink-faint: #736e65;
+  --color-accent: #7aa2c9;
 
-  --color-gate: #64748b;
-  --color-focus: #93c5fd;
+  --color-gate: #858076;
+  --color-focus: #7aa2c9;
 
-  --color-edge-intra: #334155;
-  --color-edge-cross: #64748b;
-  --color-edge-correq: #475569;
+  --color-edge-intra: #383530;
+  --color-edge-cross: #5c574f;
+  --color-edge-correq: #4a4640;
 }
 
 html,

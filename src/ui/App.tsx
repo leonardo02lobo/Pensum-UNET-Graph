@@ -18,13 +18,11 @@ import {
   cargarHistorial,
   guardarHistorial,
 } from '../persistencia/historial'
-import { GrafoObsidian, type OrdenCamara } from '../view/GrafoObsidian'
+import { GrafoReagraph, type OrdenCamara } from '../view/GrafoReagraph'
 import {
-  SIN_PANEL,
   altoLibreCromoInferior,
   apoyoCromoInferior,
   desplazamientoCromo,
-  franjaDelPanel,
 } from './panel'
 import {
   ANCHO_MINIMO_GRAFO,
@@ -157,6 +155,7 @@ export function App() {
   )
 
   const [hover, setHover] = useState<string | null>(null)
+  const [modo3D, setModo3D] = useState(false)
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [orden, setOrden] = useState<OrdenCamara | null>(null)
   const nonce = useRef(0)
@@ -421,15 +420,15 @@ export function App() {
 
   return (
     <div className="relative h-full w-full">
-      <GrafoObsidian
+      <GrafoReagraph
         grafo={grafo}
         resaltado={resaltado}
+        seleccion={seleccion}
         sectorFiltrado={sectorFiltrado}
         semestreFiltrado={semestreFiltrado}
         estadoFiltrado={estadoFiltrado}
         estados={estados}
         progresoActivo={progresoActivo}
-        franjaPanel={materia === null ? SIN_PANEL : franjaDelPanel(forma, ancho, alto)}
         onHover={setHover}
         onSelect={setSeleccion}
         movimientoReducido={movimientoReducido}
@@ -437,6 +436,7 @@ export function App() {
         onVerLista={() => irAVista('plan')}
         orden={orden}
         tema={tema}
+        modo3D={modo3D}
       />
 
       {/* Cromo 2D. `pointer-events-none` deja que el ratón llegue al lienzo;
@@ -499,7 +499,8 @@ export function App() {
           </div>
           <Controles
             onVistaInicial={() => setOrden({ tipo: 'inicial', nonce: (nonce.current += 1) })}
-            onReagitar={() => setOrden({ tipo: 'reagitar', nonce: (nonce.current += 1) })}
+            modo3D={modo3D}
+            onAlternar3D={() => setModo3D((v) => !v)}
           />
           <AyudaTeclado
             abierta={ayudaAbierta}
