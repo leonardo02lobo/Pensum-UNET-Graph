@@ -21,22 +21,22 @@ export interface Tokens {
 
 const FALLBACK: Tokens = {
   sector: {
-    matematica: '#fbbf24',
-    formacion: '#60a5fa',
-    programacion: '#22d3ee',
-    sistemas: '#34d399',
-    ciencias: '#fb7185',
-    datos: '#c084fc',
-    grado: '#f472b6',
-    gestion: '#a3e635',
-    deportiva: '#fb923c',
+    matematica: '#b45309',
+    formacion: '#1d4ed8',
+    programacion: '#0e7490',
+    sistemas: '#047857',
+    ciencias: '#be123c',
+    datos: '#6d28d9',
+    grado: '#a21caf',
+    gestion: '#4d7c0f',
+    deportiva: '#c2410c',
   },
-  sinSector: '#94a3b8',
+  sinSector: '#64748b',
   gate: '#64748b',
-  edgeIntra: '#334155',
-  edgeCross: '#64748b',
-  edgeCorreq: '#475569',
-  void: '#05060a',
+  edgeIntra: '#cbd5e1',
+  edgeCross: '#94a3b8',
+  edgeCorreq: '#94a3b8',
+  void: '#f4f1ea',
 }
 
 function leer(estilo: CSSStyleDeclaration, nombre: string, porDefecto: string): string {

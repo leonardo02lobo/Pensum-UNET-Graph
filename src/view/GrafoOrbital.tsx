@@ -8,7 +8,6 @@ import {
 } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { formatearUmbral, type Materia, type Sector } from "../data/types";
 import { aristas as aristasDe, type PensumGraph } from "../model/graph";
 import { claveArista, rolEnCono, type Resaltado } from "../model/resaltado";
@@ -22,6 +21,7 @@ import {
   type Anillo,
 } from "../layout/orbital";
 import type { FranjaPanel } from "../ui/panel";
+import type { Tema } from "../ui/useTema";
 import { esArrastre } from "./gesto";
 import { CapaEtiquetas, type ItemEtiqueta } from "./CapaEtiquetas";
 import { NOMBRE_SECTOR, colorDeSector, leerTokens } from "./tokens";
@@ -87,6 +87,7 @@ interface Props {
   readonly onHover: (id: string | null) => void;
   readonly onSelect: (id: string | null) => void;
   readonly orden: OrdenCamara | null;
+  readonly tema: Tema;
 }
 
 /**
@@ -209,13 +210,14 @@ export function GrafoOrbital({
   onHover,
   onSelect,
   orden,
+  tema,
 }: Props) {
   const fgRef = useRef<ForceGraphMethods<NodoGrafo, EnlaceGrafo> | undefined>(
     undefined,
   );
   const contenedor = useRef<HTMLDivElement>(null);
   const tamano = useTamanoDe(contenedor);
-  const tokens = useMemo(() => leerTokens(), []);
+  const tokens = useMemo(() => leerTokens(), [tema]);
   const objetos = useRef(
     new Map<string, { grupo: THREE.Group; esfera: THREE.Mesh }>(),
   );
@@ -390,11 +392,20 @@ export function GrafoOrbital({
     objetos.current.clear();
   }, [datos]);
 
-  // ── Reaplicar cuando cambia algo ──────────────────────────────────────────
+  // ── Reaplicar cuando cambia algo o cambia el tema ─────────────────────────
   useEffect(() => {
-    for (const [id, obj] of objetos.current) aplicarEstilo(id, obj);
+    for (const [id, obj] of objetos.current) {
+      const m = grafo.materias.get(id);
+      if (m) {
+        const material = obj.esfera.material as THREE.MeshBasicMaterial;
+        material.color.set(
+          m.gate !== null ? tokens.gate : colorDeSector(tokens, m.sector),
+        );
+      }
+      aplicarEstilo(id, obj);
+    }
     fgRef.current?.refresh();
-  }, [resaltado, estaFiltrada, estados, progresoActivo, aplicarEstilo]);
+  }, [resaltado, estaFiltrada, estados, progresoActivo, aplicarEstilo, tokens, grafo]);
 
   // ── Escena: anillos guía ──────────────────────────────────────────────────
   useEffect(() => {
@@ -432,17 +443,6 @@ export function GrafoOrbital({
     // layout, no de un número a ojo.
     const d = distanciaCamara();
     fg.cameraPosition({ x: 0, y: d * 0.866, z: d * 0.5 });
-
-    const composer = fg.postProcessingComposer();
-    if (composer) {
-      // Bloom deliberadamente contenido. La paleta tiene el doble de luminancia
-      // entre el token más claro (amarillo, lima) y el más oscuro (morado,
-      // rosa): cualquier ajuste que ilumine a los apagados funde a los
-      // brillantes en cápsulas. Poco halo y umbral alto separa a todos.
-      composer.addPass(
-        new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.25, 0.6),
-      );
-    }
   }, [datos, tamano, distanciaCamara]);
 
   useEffect(() => {
@@ -507,8 +507,8 @@ export function GrafoOrbital({
         id: `anillo-${a.semestre}`,
         pos: a.etiqueta,
         texto: `S${a.semestre}`,
-        clase: `text-[10px] font-medium tabular-nums ${
-          apagado ? "text-slate-700" : "text-slate-500"
+        clase: `font-mono text-[10px] font-medium tabular-nums ${
+          apagado ? "text-ink-faint/40" : "text-ink-faint"
         }`,
         prioridad: 80,
         desplazamientoY: -7,
@@ -520,8 +520,8 @@ export function GrafoOrbital({
         id: `brazo-${b.sector}`,
         pos: b.etiqueta,
         texto: NOMBRE_SECTOR[b.sector].toUpperCase(),
-        clase: `text-[10px] font-semibold tracking-[0.14em] ${
-          apagado ? "text-slate-700" : "text-slate-400"
+        clase: `text-[10px] font-semibold tracking-[0.12em] ${
+          apagado ? "text-ink-faint/40" : "text-ink-muted"
         }`,
         prioridad: 60,
         desplazamientoY: -7,
@@ -543,12 +543,16 @@ export function GrafoOrbital({
           texto: materia.nombre + sufijo,
           clase:
             rol === "activo"
-              ? "text-[12px] font-semibold text-white"
+              ? "text-[12px] font-semibold text-ink"
               : rol === "ancestro"
-                ? "text-[11px] text-sky-200"
+                ? tema === "dark"
+                  ? "text-[11px] font-medium text-sky-300"
+                  : "text-[11px] font-medium text-sky-800"
                 : rol === "descendiente"
-                  ? "text-[11px] text-fuchsia-200"
-                  : "text-[11px] text-slate-300",
+                  ? tema === "dark"
+                    ? "text-[11px] font-medium text-rose-300"
+                    : "text-[11px] font-medium text-rose-700"
+                  : "text-[11px] text-ink-muted",
           prioridad: rol === "activo" ? 0 : rol === "ancestro" ? 10 : 20,
         });
       }
@@ -563,14 +567,14 @@ export function GrafoOrbital({
           id,
           pos: p,
           texto: materia.nombre,
-          clase: "text-[11px] text-slate-200",
+          clase: "text-[11px] font-medium text-ink",
           prioridad: 30,
         });
       }
     }
 
     return lista;
-  }, [datos, resaltado, semestreFiltrado, sectorFiltrado, estaFiltrada, grafo]);
+  }, [datos, resaltado, semestreFiltrado, sectorFiltrado, estaFiltrada, grafo, tema]);
 
   const obtenerCamara = useCallback(() => fgRef.current?.camera(), []);
 
@@ -590,9 +594,10 @@ export function GrafoOrbital({
     const r = resaltadoRef.current;
     if (r !== null && enElConoArista(l)) {
       // Hacia atrás y hacia adelante se distinguen por color.
-      return r.ancestros.has(idDe(l.target)) || idDe(l.target) === r.activo
-        ? "#38bdf8"
-        : "#f0abfc";
+      const esAncestro =
+        r.ancestros.has(idDe(l.target)) || idDe(l.target) === r.activo;
+      if (tema === "dark") return esAncestro ? "#38bdf8" : "#f472b6";
+      return esAncestro ? "#0369a1" : "#be185d";
     }
     return l.tipo === "cruce-sector" ? tokens.edgeCross : tokens.edgeIntra;
   };
@@ -707,7 +712,7 @@ export function GrafoOrbital({
       <button
         type="button"
         onClick={onVerLista}
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-1/2 focus:z-50 focus:-translate-x-1/2 focus:rounded-lg focus:border focus:border-hairline focus:bg-void-soft focus:px-3 focus:py-2 focus:text-sm focus:text-slate-200"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-1/2 focus:z-50 focus:-translate-x-1/2 focus:rounded-md focus:border focus:border-hairline focus:bg-void-soft focus:px-3 focus:py-2 focus:text-sm focus:text-ink"
       >
         Ver el pensum como lista navegable
       </button>

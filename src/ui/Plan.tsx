@@ -5,36 +5,25 @@ import type { Resumen } from '../progreso/indice'
 import { notaEfectiva } from '../progreso/indice'
 import { NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
 import type { Historial, Intento } from '../progreso/tipos'
-import { NOMBRE_SECTOR, colorDeSector, leerTokens } from '../view/tokens'
-import { formatearNota } from './intentos/consecuencia'
+import { colorDeSector, leerTokens } from '../view/tokens'
+import { ETIQUETA_TIPO, formatearNota } from './intentos/consecuencia'
 import { FormularioIntento } from './intentos/FormularioIntento'
 import { SelectorNota } from './intentos/SelectorNota'
 
 /**
- * El pensum como lista agrupada por semestre.
- *
- * El grafo responde «cómo se conecta la carrera»; esto responde «qué hago con
- * ella». Es además la única vista que cabe en una pantalla estrecha, el
- * equivalente textual de un `<canvas>` que ningún lector de pantalla puede
- * anunciar, y el destino cuando WebGL no está disponible.
- *
- * No calcula nada (design.md, D7): estados, índice y créditos llegan derivados
- * del mismo cálculo que alimenta al grafo y a la cabecera. Un recálculo
- * paralelo aquí sería una segunda implementación del Art. 49 esperando a
- * divergir.
+ * El pensum como lista agrupada por semestre, simplificada para captura rápida.
  */
 
-/** «1 materias» chirría en una app que cuida el idioma en todo lo demás. */
-function plural(n: number, singular: string, plural: string): string {
-  return `${n} ${n === 1 ? singular : plural}`
+function plural(n: number, singular: string, pluralTxt: string): string {
+  return `${n} ${n === 1 ? singular : pluralTxt}`
 }
 
 const CLASE_ESTADO: Readonly<Record<EstadoMateria, string>> = {
-  aprobada: 'bg-emerald-500/15 text-emerald-300',
-  'en-curso': 'bg-sky-500/15 text-sky-300',
-  disponible: 'bg-amber-500/15 text-amber-200',
-  'bloqueada-prelacion': 'bg-white/5 text-slate-400',
-  'bloqueada-credito': 'bg-white/5 text-slate-400',
+  aprobada: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  'en-curso': 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  disponible: 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
+  'bloqueada-prelacion': 'bg-surface-alt text-ink-muted',
+  'bloqueada-credito': 'bg-surface-alt text-ink-muted',
 }
 
 interface Props {
@@ -47,11 +36,7 @@ interface Props {
   readonly onRegistrar: (id: string, intentos: readonly Intento[]) => void
   readonly onVerEnGrafo: (id: string) => void
   readonly onCalcular: (id: string) => void
-  /** Aviso cuando la lista se muestra porque el grafo no es viable. */
   readonly aviso?: string | null
-  /** Vía de escape cuando la lista se ofrece por ancho, no por falta de WebGL:
-   *  hay tabletas donde el grafo es perfectamente usable y el umbral se queda
-   *  corto. El usuario sabe mejor que la heurística (design.md, D4). */
   readonly onVerGrafoIgual?: () => void
 }
 
@@ -68,11 +53,11 @@ export function Plan({
   aviso,
   onVerGrafoIgual,
 }: Props) {
-  const tokens = useMemo(() => leerTokens(), [])
+  const tokens = leerTokens()
+  const [busqueda, setBusqueda] = useState('')
   const [desplegada, setDesplegada] = useState<string | null>(null)
+  const [colapsados, setColapsados] = useState<ReadonlySet<number>>(() => new Set())
 
-  // Agrupación por semestre. El orden dentro de cada grupo es el mismo que usa
-  // `Semestres`, para que la misma materia esté en el mismo sitio en ambos.
   const semestres = useMemo(() => {
     const m = new Map<number, string[]>()
     for (const materia of grafo.materias.values()) {
@@ -88,14 +73,23 @@ export function Plan({
     return [...m.entries()].sort((a, b) => a[0] - b[0])
   }, [grafo])
 
-  // El filtro se aplica aquí y los grupos que quedan vacíos se omiten: un
-  // semestre vacío no informa de nada y alarga la lista.
   const visibles = useMemo(() => {
-    if (estadoFiltrado === null) return semestres
+    const q = busqueda.trim().toLowerCase()
     return semestres
-      .map(([s, ids]) => [s, ids.filter((id) => estados.get(id) === estadoFiltrado)] as const)
+      .map(([s, ids]) => {
+        const filtrados = ids.filter((id) => {
+          if (estadoFiltrado !== null && estados.get(id) !== estadoFiltrado) return false
+          if (q === '') return true
+          const mat = grafo.materias.get(id)!
+          return (
+            mat.nombre.toLowerCase().includes(q) ||
+            (mat.codigo?.toLowerCase().includes(q) ?? false)
+          )
+        })
+        return [s, filtrados] as const
+      })
       .filter(([, ids]) => ids.length > 0)
-  }, [semestres, estados, estadoFiltrado])
+  }, [semestres, estados, estadoFiltrado, busqueda, grafo])
 
   const totales = useMemo(() => {
     let materias = 0
@@ -107,27 +101,43 @@ export function Plan({
     return { materias, uc }
   }, [visibles, grafo])
 
+  const alternarSemestre = (s: number) => {
+    setColapsados((prev) => {
+      const next = new Set(prev)
+      if (next.has(s)) next.delete(s)
+      else next.add(s)
+      return next
+    })
+  }
+
+  const indiceTexto =
+    resumen.indice === null ? '—' : resumen.indice.toFixed(2).replace('.', ',')
+
   return (
     <div className="h-full w-full overflow-y-auto">
       <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-sm font-semibold tracking-wide text-white">
-            Plan · Ingeniería en Informática
-          </h1>
-          <p className="text-xs text-slate-500">
-            {grafo.materias.size} materias · {resumen.ucAprobadas} de {resumen.ucTotales}{' '}
-            U.C. aprobadas
-          </p>
+        <header className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-ink">
+              Plan · Ingeniería en Informática
+            </h1>
+            <p className="text-xs text-ink-muted">
+              Índice{' '}
+              <strong className="font-mono text-ink tabular-nums">{indiceTexto}</strong> ·{' '}
+              <span className="font-mono">{resumen.ucAprobadas}</span> /{' '}
+              <span className="font-mono">{resumen.ucTotales}</span> U.C. aprobadas
+            </p>
+          </div>
         </header>
 
         {aviso && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-            <p className="flex-1 text-[12px] text-amber-200">{aviso}</p>
+          <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-600/30 bg-amber-500/10 px-3 py-2">
+            <p className="flex-1 text-[12px] text-amber-800 dark:text-amber-200">{aviso}</p>
             {onVerGrafoIgual && (
               <button
                 type="button"
                 onClick={onVerGrafoIgual}
-                className="shrink-0 rounded border border-amber-500/40 px-2 py-1 text-[11px] text-amber-200 transition hover:bg-amber-500/15"
+                className="shrink-0 rounded-sm border border-amber-600/40 px-2 py-1 text-[11px] font-medium text-amber-800 transition hover:bg-amber-500/15 dark:text-amber-200"
               >
                 Verlo igual →
               </button>
@@ -135,16 +145,26 @@ export function Plan({
           </div>
         )}
 
-        <Filtros
-          estados={estados}
-          activo={estadoFiltrado}
-          onFiltrar={onFiltrarEstado}
-          totales={totales}
-        />
+        <div className="flex flex-col gap-2 rounded-md border border-hairline bg-void-soft p-2.5 shadow-xs">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Filtrar por nombre o código…"
+            aria-label="Filtrar materias del plan"
+            className="w-full rounded-sm border border-hairline bg-void px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink-muted"
+          />
+          <Filtros
+            estados={estados}
+            activo={estadoFiltrado}
+            onFiltrar={onFiltrarEstado}
+            totales={totales}
+          />
+        </div>
 
         {visibles.length === 0 ? (
-          <p className="rounded-lg border border-hairline bg-void-soft/60 px-4 py-6 text-center text-sm text-slate-400">
-            Ninguna materia está en ese estado ahora mismo.
+          <p className="rounded-md border border-hairline bg-void-soft px-4 py-6 text-center text-sm text-ink-muted">
+            Ninguna materia coincide con los filtros actuales.
           </p>
         ) : (
           visibles.map(([semestre, ids]) => (
@@ -152,6 +172,8 @@ export function Plan({
               key={semestre}
               semestre={semestre}
               ids={ids}
+              colapsado={busqueda.trim() === '' && colapsados.has(semestre)}
+              onAlternar={() => alternarSemestre(semestre)}
               grafo={grafo}
               estados={estados}
               historial={historial}
@@ -168,8 +190,6 @@ export function Plan({
     </div>
   )
 }
-
-// ─── Filtro por estado ──────────────────────────────────────────────────────
 
 function Filtros({
   estados,
@@ -188,7 +208,6 @@ function Filtros({
     return c
   }, [estados])
 
-  // «Disponible» va primero: es la pregunta que trae el estudiante.
   const orden: readonly EstadoMateria[] = [
     'disponible',
     'aprobada',
@@ -198,15 +217,15 @@ function Filtros({
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-hairline bg-void-soft/60 p-2">
+    <div className="flex flex-wrap items-center gap-1">
       <button
         type="button"
         onClick={() => onFiltrar(null)}
         aria-pressed={activo === null}
-        className={`rounded-md px-2.5 py-1 text-[11px] transition ${
+        className={`rounded-sm px-2 py-1 text-[11px] transition ${
           activo === null
-            ? 'bg-white/15 font-medium text-white'
-            : 'text-slate-400 hover:bg-white/5 hover:text-white'
+            ? 'bg-surface-alt font-medium text-ink'
+            : 'text-ink-muted hover:bg-surface-alt/60 hover:text-ink'
         }`}
       >
         Todas
@@ -217,28 +236,28 @@ function Filtros({
           type="button"
           onClick={() => onFiltrar(activo === e ? null : e)}
           aria-pressed={activo === e}
-          className={`rounded-md px-2.5 py-1 text-[11px] transition ${
+          className={`rounded-sm px-2 py-1 text-[11px] transition ${
             activo === e
-              ? 'bg-white/15 font-medium text-white'
-              : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              ? 'bg-surface-alt font-medium text-ink'
+              : 'text-ink-muted hover:bg-surface-alt/60 hover:text-ink'
           }`}
         >
           {NOMBRE_ESTADO[e]}{' '}
-          <span className="text-slate-500 tabular-nums">{conteo.get(e) ?? 0}</span>
+          <span className="font-mono text-ink-faint tabular-nums">{conteo.get(e) ?? 0}</span>
         </button>
       ))}
-      <p className="ml-auto px-1.5 text-[11px] text-slate-500 tabular-nums">
+      <p className="ml-auto px-1 font-mono text-[11px] text-ink-muted tabular-nums">
         {plural(totales.materias, 'materia', 'materias')} · {totales.uc} U.C.
       </p>
     </div>
   )
 }
 
-// ─── Un semestre ────────────────────────────────────────────────────────────
-
 interface GrupoProps {
   semestre: number
   ids: readonly string[]
+  colapsado: boolean
+  onAlternar: () => void
   grafo: PensumGraph
   estados: ReadonlyMap<string, EstadoMateria>
   historial: Historial
@@ -250,27 +269,41 @@ interface GrupoProps {
   onCalcular: (id: string) => void
 }
 
-function GrupoSemestre({ semestre, ids, grafo, ...resto }: GrupoProps) {
+function GrupoSemestre({ semestre, ids, colapsado, onAlternar, grafo, ...resto }: GrupoProps) {
   const uc = ids.reduce((n, id) => n + grafo.materias.get(id)!.uc, 0)
+  const aprobadas = ids.filter((id) => resto.estados.get(id) === 'aprobada').length
 
   return (
     <section aria-labelledby={`semestre-${semestre}`} className="flex flex-col gap-1">
-      <h2
+      <button
+        type="button"
         id={`semestre-${semestre}`}
-        className="px-1 text-[11px] tracking-wider text-slate-500 uppercase"
+        onClick={onAlternar}
+        aria-expanded={!colapsado}
+        className="flex items-center gap-2 rounded-sm px-1.5 py-1 text-left text-xs font-medium text-ink-muted transition hover:bg-surface-alt/60 hover:text-ink"
       >
-        Semestre {semestre} · {plural(ids.length, 'materia', 'materias')} · {uc} U.C.
-      </h2>
-      <ul className="flex flex-col gap-1">
-        {ids.map((id) => (
-          <FilaMateria key={id} id={id} grafo={grafo} {...resto} />
-        ))}
-      </ul>
+        <span aria-hidden className="font-mono text-[11px]">
+          {colapsado ? '▸' : '▾'}
+        </span>
+        <span>
+          Semestre <span className="font-mono">{semestre}</span>
+        </span>
+        <span className="font-mono text-[11px] text-ink-faint">
+          · {plural(ids.length, 'materia', 'materias')} · {uc} U.C.
+          {aprobadas > 0 && ` · ${aprobadas}/${ids.length} aprob.`}
+        </span>
+      </button>
+
+      {!colapsado && (
+        <ul className="divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-void-soft">
+          {ids.map((id) => (
+            <FilaMateria key={id} id={id} grafo={grafo} {...resto} />
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
-
-// ─── Una materia ────────────────────────────────────────────────────────────
 
 function FilaMateria({
   id,
@@ -283,7 +316,7 @@ function FilaMateria({
   onRegistrar,
   onVerEnGrafo,
   onCalcular,
-}: Omit<GrupoProps, 'semestre' | 'ids'> & { id: string }) {
+}: Omit<GrupoProps, 'semestre' | 'ids' | 'colapsado' | 'onAlternar'> & { id: string }) {
   const materia = grafo.materias.get(id)!
   const estado = estados.get(id)!
   const intentos = historial[id] ?? []
@@ -292,8 +325,8 @@ function FilaMateria({
   const color = materia.gate !== null ? tokens.gate : colorDeSector(tokens, materia.sector)
 
   return (
-    <li className="rounded-lg border border-hairline bg-void-soft/40">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+    <li>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-full"
@@ -301,64 +334,47 @@ function FilaMateria({
         />
 
         <div className="min-w-[12rem] flex-1">
-          <p className="text-sm text-slate-200">{materia.nombre}</p>
-          <p className="text-[11px] text-slate-500">
-            {materia.codigo ?? 'sin código'} · {materia.uc} U.C. ·{' '}
-            {materia.sector === null ? 'Órbita libre' : NOMBRE_SECTOR[materia.sector]}
+          <p className="text-sm font-medium text-ink">{materia.nombre}</p>
+          <p className="text-[11px] text-ink-muted">
+            <span className="font-mono">{materia.codigo ?? 's/c'}</span> ·{' '}
+            <span className="font-mono">{materia.uc} U.C.</span>
             {materia.gate !== null && ` · requiere ${formatearUmbral(materia.gate)}`}
           </p>
         </div>
 
-        {/* El estado va en texto, no solo en color: el bloqueo por prelación y
-            el bloqueo por crédito piden cosas distintas para desbloquearse. */}
         <span
-          className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
+          className={`shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
         >
           {NOMBRE_ESTADO[estado]}
         </span>
 
-        {/* Captura rápida SOLO donde no hay nada escrito (design.md, D3). Una
-            materia con historial nunca se sobrescribe con un clic: el Art. 49
-            depende del orden y del número de intentos, y un gesto único no
-            puede expresar «corrige el segundo». */}
-        {intentos.length === 0 ? (
-          <SelectorNota
-            valor={null}
-            etiqueta={`Calificación de ${materia.nombre}, de 1 a 9`}
-            onCambiar={(n) => onRegistrar(id, [{ tipo: 'regular', nota: n }])}
-          />
-        ) : (
-          <span className="flex shrink-0 items-center gap-2">
-            {efectiva !== null && (
-              <span className="text-sm font-semibold text-white tabular-nums">
-                {formatearNota(efectiva)}
-              </span>
-            )}
-            {intentos.length > 1 && (
-              <span
-                className="text-[10px] text-slate-500"
-                title="La nota efectiva resulta del Art. 49, no es una nota suelta"
-              >
-                {intentos.length} intentos
-              </span>
-            )}
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={() => onDesplegar(abierta ? null : id)}
+          aria-expanded={abierta}
+          className={`shrink-0 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition ${
+            abierta
+              ? 'border-ink-muted bg-surface-alt text-ink'
+              : intentos.length === 0
+                ? 'border-hairline bg-void text-ink hover:bg-surface-alt'
+                : 'border-hairline bg-surface-alt/60 font-mono text-ink hover:bg-surface-alt'
+          }`}
+        >
+          {abierta
+            ? 'Cerrar'
+            : intentos.length === 0
+              ? 'Calificar'
+              : efectiva !== null
+                ? `${formatearNota(efectiva)}${intentos.length > 1 ? ` (${intentos.length})` : ''}`
+                : `${intentos.length} int.`}
+        </button>
 
         <span className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
-            onClick={() => onDesplegar(abierta ? null : id)}
-            aria-expanded={abierta}
-            className="rounded px-2 py-1 text-[11px] text-slate-400 transition hover:bg-white/5 hover:text-white"
-          >
-            {abierta ? 'Cerrar' : 'Editar'}
-          </button>
-          <button
-            type="button"
             onClick={() => onVerEnGrafo(id)}
             title="Ver en el grafo"
-            className="rounded px-2 py-1 text-[11px] text-slate-500 transition hover:bg-white/5 hover:text-white"
+            className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
           >
             Grafo
           </button>
@@ -366,19 +382,17 @@ function FilaMateria({
             type="button"
             onClick={() => onCalcular(id)}
             title="Abrir en la calculadora"
-            className="rounded px-2 py-1 text-[11px] text-slate-500 transition hover:bg-white/5 hover:text-white"
+            className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
           >
             Calcular
           </button>
         </span>
       </div>
 
-      {/* El editor completo se despliega en su sitio: los tipos especiales
-          (equivalencia, suficiencia, retiro, en curso) arrastran consecuencias
-          normativas que hay que leer, y ese texto no cabe en una fila. */}
       {abierta && (
-        <div className="border-t border-hairline p-3">
+        <div className="border-t border-hairline bg-surface-alt/30 px-3 py-2.5">
           <EditorEnFila
+            nombre={materia.nombre}
             intentos={intentos}
             onCambiar={(i) => onRegistrar(id, i)}
             onCerrar={() => onDesplegar(null)}
@@ -389,20 +403,18 @@ function FilaMateria({
   )
 }
 
-// ─── Editor desplegado dentro de la fila ────────────────────────────────────
-
 function EditorEnFila({
+  nombre,
   intentos,
   onCambiar,
   onCerrar,
 }: {
+  nombre: string
   intentos: readonly Intento[]
   onCambiar: (i: readonly Intento[]) => void
   onCerrar: () => void
 }) {
-  const [editando, setEditando] = useState<number | 'nuevo' | null>(
-    intentos.length === 0 ? 'nuevo' : null,
-  )
+  const [editando, setEditando] = useState<number | 'nuevo' | null>(null)
 
   const guardar = (i: Intento) => {
     if (editando === 'nuevo') onCambiar([...intentos, i])
@@ -413,59 +425,95 @@ function EditorEnFila({
 
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-1">
-        {intentos.map((i, k) =>
-          editando === k ? (
-            <li key={k}>
-              <FormularioIntento
-                inicial={i}
-                onGuardar={guardar}
-                onCancelar={() => setEditando(null)}
-              />
-            </li>
-          ) : (
-            <li
-              key={k}
-              className="flex items-center gap-2 rounded bg-white/[0.03] px-2 py-1.5"
-            >
-              <span className="text-[10px] text-slate-600 tabular-nums">{k + 1}</span>
-              <span className="text-[12px] text-slate-300">
-                {i.nota !== null ? `Nota ${i.nota}` : 'Sin nota'}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditando(k)}
-                className="ml-auto rounded px-1.5 text-[11px] text-slate-500 transition hover:text-white"
+      {intentos.length === 0 && editando === null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <SelectorNota
+            valor={null}
+            etiqueta={`Calificación de ${nombre}, de 1 a 9`}
+            onCambiar={(n) => {
+              onCambiar([{ tipo: 'regular', nota: n }])
+              onCerrar()
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              onCambiar([{ tipo: 'en-curso', nota: null }])
+              onCerrar()
+            }}
+            className="rounded-sm border border-hairline bg-void-soft px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-surface-alt"
+          >
+            En curso
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditando('nuevo')}
+            className="ml-auto text-[11px] text-ink-muted transition hover:text-ink"
+          >
+            + Retiro / otro tipo
+          </button>
+        </div>
+      )}
+
+      {intentos.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {intentos.map((i, k) =>
+            editando === k ? (
+              <li key={k}>
+                <FormularioIntento
+                  inicial={i}
+                  onGuardar={guardar}
+                  onCancelar={() => setEditando(null)}
+                />
+              </li>
+            ) : (
+              <li
+                key={k}
+                className="flex items-center gap-2 rounded-sm border border-hairline bg-void-soft px-2.5 py-1.5"
               >
-                Editar
-              </button>
-              <button
-                type="button"
-                aria-label="Eliminar intento"
-                onClick={() => onCambiar(intentos.filter((_, j) => j !== k))}
-                className="rounded px-1 text-[11px] text-slate-600 transition hover:text-rose-300"
-              >
-                ✕
-              </button>
-            </li>
-          ),
-        )}
-      </ul>
+                <span className="font-mono text-[10px] text-ink-faint tabular-nums">{k + 1}</span>
+                <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
+                {i.nota !== null && (
+                  <span className="font-mono text-[12px] font-semibold text-ink tabular-nums">
+                    {i.nota}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setEditando(k)}
+                  className="ml-auto rounded-sm px-1.5 text-[11px] text-ink-muted transition hover:text-ink"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  aria-label="Eliminar intento"
+                  onClick={() => onCambiar(intentos.filter((_, j) => j !== k))}
+                  className="rounded-sm px-1 text-[11px] text-ink-faint transition hover:text-rose-600 dark:hover:text-rose-300"
+                >
+                  ✕
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
 
       {editando === 'nuevo' ? (
         <FormularioIntento
           inicial={null}
           onGuardar={guardar}
-          onCancelar={() => (intentos.length === 0 ? onCerrar() : setEditando(null))}
+          onCancelar={() => setEditando(null)}
         />
       ) : (
+        intentos.length > 0 &&
         editando === null && (
           <button
             type="button"
             onClick={() => setEditando('nuevo')}
-            className="self-start rounded border border-dashed border-hairline px-2 py-1 text-[11px] text-slate-400 transition hover:border-slate-600 hover:text-white"
+            className="self-start rounded-sm border border-dashed border-hairline px-2 py-1 text-[11px] text-ink-muted transition hover:border-ink-muted hover:text-ink"
           >
-            + Registrar intento
+            + Registrar otro intento
           </button>
         )
       )}

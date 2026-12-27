@@ -1,56 +1,79 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * D7 — Tokens de color compartidos entre Tailwind y la escena 3D.
+ * Tokens compartidos entre Tailwind y la escena 3D (D7).
  *
- * Tailwind no puede estilizar WebGL. Estas variables son la ÚNICA definición
- * de cada color: Tailwind genera utilidades (`bg-sector-matematica`) y el
- * render 3D las lee con getComputedStyle al montar (ver src/view/tokens.ts).
- * Cambiar un valor aquí mueve la leyenda 2D y los nodos 3D a la vez.
- */
-/*
  * `static` es obligatorio: Tailwind v4 descarta los tokens de @theme que no se
  * usan como clase utilitaria, y los colores de sector solo los lee el render
- * 3D con getComputedStyle. Sin esto las variables no llegan al CSS compilado y
- * el puente Tailwind↔WebGL queda inerte, cayendo en los valores de respaldo.
+ * 3D con getComputedStyle (ver src/view/tokens.ts).
+ *
+ * El modo claro (papel técnico académico) es el predeterminado en `:root`.
+ * `:root[data-theme="dark"]` sobreescribe las mismas variables para pizarra
+ * oscura mate sin duplicar utilidades en los componentes.
  */
 @theme static {
-  /* Los ocho sectores de conocimiento (D5). El ancho de wedge lo da el
-     número de materias; el color solo los identifica. */
-  --color-sector-matematica: #fbbf24;
-  --color-sector-formacion: #60a5fa;
-  --color-sector-programacion: #22d3ee;
-  --color-sector-sistemas: #34d399;
-  --color-sector-ciencias: #fb7185;
-  --color-sector-datos: #c084fc;
-  --color-sector-grado: #f472b6;
-  /* Algo más apagado que el lima puro: era el único token por encima del
-     umbral del bloom, y su halo leía como un énfasis no buscado. */
-  --color-sector-gestion: #94cc2e;
-  /* Naranja: sus vecinos en el orden cíclico son el rosa de `grado` y el azul
-     de `formacion`, así que no compite con ninguno. */
-  --color-sector-deportiva: #fb923c;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Materias sin sector (las cuatro Electivas) — órbita libre. */
-  --color-sector-none: #94a3b8;
+  /* Sectores de conocimiento (pigmentos académicos legibles sin bloom). */
+  --color-sector-matematica: #b45309;
+  --color-sector-formacion: #1d4ed8;
+  --color-sector-programacion: #0e7490;
+  --color-sector-sistemas: #047857;
+  --color-sector-ciencias: #be123c;
+  --color-sector-datos: #6d28d9;
+  --color-sector-grado: #a21caf;
+  --color-sector-gestion: #4d7c0f;
+  --color-sector-deportiva: #c2410c;
+  --color-sector-none: #64748b;
 
-  /* Fondo y cromo. */
-  --color-void: #05060a;
-  --color-void-soft: #0b0e17;
-  --color-hairline: #1e2537;
+  /* Superficies y tinta (modo claro: papel técnico). */
+  --color-void: #f4f1ea;
+  --color-void-soft: #fcfbf8;
+  --color-surface-alt: #eae5db;
+  --color-hairline: #d4cec2;
+  --color-ink: #181a1f;
+  --color-ink-muted: #525866;
+  --color-ink-faint: #767c8a;
+  --color-accent: #1e3a8a;
 
-  /* Compuertas por créditos (D2): translúcido y desaturado. */
+  /* Compuertas por créditos. */
   --color-gate: #64748b;
 
-  /* Anillo de foco.
-     Un neutro claro y no un color de la paleta: `sky-300` tiene contraste 1,00
-     contra el amarillo de `matematica` —misma luminancia— y se perdería justo
-     donde hace falta. Este valor da 18,5:1 contra `--color-void` y 17,6:1
-     contra `--color-void-soft`, que son los dos fondos reales sobre los que
-     aparece. Todo control enfocable vive sobre una isla oscura del cromo. */
-  --color-focus: #f1f5f9;
+  /* Anillo de foco de alto contraste. */
+  --color-focus: #1e40af;
 
-  /* Aristas. */
+  /* Aristas del grafo. */
+  --color-edge-intra: #cbd5e1;
+  --color-edge-cross: #94a3b8;
+  --color-edge-correq: #94a3b8;
+}
+
+:root[data-theme="dark"] {
+  --color-sector-matematica: #d99b26;
+  --color-sector-formacion: #5b8def;
+  --color-sector-programacion: #2ea8bd;
+  --color-sector-sistemas: #38a87c;
+  --color-sector-ciencias: #d95b72;
+  --color-sector-datos: #9b6fe0;
+  --color-sector-grado: #c75fb0;
+  --color-sector-gestion: #7ea832;
+  --color-sector-deportiva: #d97736;
+  --color-sector-none: #94a3b8;
+
+  --color-void: #111317;
+  --color-void-soft: #181b21;
+  --color-surface-alt: #232730;
+  --color-hairline: #2d333f;
+  --color-ink: #eceef2;
+  --color-ink-muted: #9ca3af;
+  --color-ink-faint: #6b7280;
+  --color-accent: #60a5fa;
+
+  --color-gate: #64748b;
+  --color-focus: #93c5fd;
+
   --color-edge-intra: #334155;
   --color-edge-cross: #64748b;
   --color-edge-correq: #475569;
@@ -60,44 +83,18 @@ html,
 body,
 #root {
   height: 100%;
+  font-family: var(--font-sans);
 }
 
-/*
- * Foco visible, definido UNA vez.
- *
- * Antes había 7 apariciones de `focus:` en todo `src/`, las siete
- * `focus:border` en campos de texto, y cero indicador en los ~40 botones:
- * tabular por la leyenda, por los semestres o por el selector de nueve notas
- * era navegar a ciegas. Es el mismo patrón que los tokens de color — una
- * definición, muchos consumidores — y por la misma razón: añadir la regla a
- * cuarenta botones garantiza que el número 41 se escriba sin ella.
- *
- * `:focus-visible` y no `:focus`: así el anillo aparece al tabular y no al
- * clicar. Sin esa distinción cada clic deja un anillo, el ruido visual molesta,
- * y el equipo acaba quitándolo — que es como se llega a no tener ninguno.
- */
 :focus-visible {
-  /* Las longhands por separado, y no la abreviatura `outline`: con la
-     abreviatura el color acababa resolviéndose a `currentColor` —el anillo
-     tomaba el color del texto de cada control y se volvía gris sobre los
-     botones apagados, que es justo donde más falta hace. */
   outline-width: 2px;
   outline-style: solid;
   outline-color: var(--color-focus);
   outline-offset: 2px;
   border-radius: inherit;
-  /* Al instante. La utilidad `transition` de Tailwind incluye `outline-color`,
-     así que el anillo nacía del color del texto del control —gris apagado en
-     los botones secundarios— y tardaba 150 ms en leerse. Un indicador de foco
-     que hay que esperar a ver no cumple su función. */
   transition-property: none;
 }
 
-/*
- * Con movimiento reducido, el cromo llega a su estado final sin recorrido.
- * No se desactiva el bloom: es un efecto estático, no movimiento, y apagarlo
- * cambiaría la identidad de la escena sin resolver ninguna molestia.
- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -111,6 +108,7 @@ body,
 
 body {
   background-color: var(--color-void);
-  color: #e2e8f0;
+  color: var(--color-ink);
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }

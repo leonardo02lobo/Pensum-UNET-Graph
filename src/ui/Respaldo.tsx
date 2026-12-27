@@ -45,8 +45,8 @@ export function Respaldo({ historial, onImportar }: Props) {
 
   return (
     <div className="flex flex-col gap-2 px-2 py-1.5">
-      <p className="text-[11px] leading-relaxed text-slate-500">
-        Tu historial vive <strong className="text-slate-300">solo en este navegador</strong>.
+      <p className="text-[11px] leading-relaxed text-ink-muted">
+        Tu historial vive <strong className="text-ink">solo en este navegador</strong>.
         Se pierde si limpias los datos del sitio y no viaja a otros dispositivos. Expórtalo
         de vez en cuando.
       </p>
@@ -56,14 +56,14 @@ export function Respaldo({ historial, onImportar }: Props) {
           type="button"
           onClick={exportar}
           disabled={registradas === 0}
-          className="rounded bg-white/10 px-2.5 py-1 text-[11px] text-slate-200 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:text-slate-600"
+          className="rounded-sm border border-hairline bg-surface-alt px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-void-soft disabled:cursor-not-allowed disabled:text-ink-faint"
         >
           Exportar
         </button>
         <button
           type="button"
           onClick={() => archivo.current?.click()}
-          className="rounded bg-white/10 px-2.5 py-1 text-[11px] text-slate-200 transition hover:bg-white/20"
+          className="rounded-sm border border-hairline bg-surface-alt px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-void-soft"
         >
           Importar
         </button>
@@ -80,9 +80,9 @@ export function Respaldo({ historial, onImportar }: Props) {
         />
       </div>
 
-      {error && <p className="text-[11px] text-rose-300">{error}</p>}
+      {error && <p className="text-[11px] text-rose-700 dark:text-rose-300">{error}</p>}
 
-      <p className="text-[10px] text-slate-600">
+      <p className="font-mono text-[10px] text-ink-faint">
         {registradas === 0
           ? 'Sin materias registradas.'
           : `${registradas} materias con historial.`}

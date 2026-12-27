@@ -30,10 +30,10 @@ interface Props {
 type Pestana = 'sectores' | 'estados' | 'compuertas' | 'datos'
 
 const PUNTO_ESTADO: Readonly<Record<EstadoMateria, string>> = {
-  aprobada: 'bg-emerald-400',
-  'en-curso': 'bg-sky-400',
-  disponible: 'bg-amber-400',
-  'bloqueada-prelacion': 'bg-slate-600',
+  aprobada: 'bg-emerald-600 dark:bg-emerald-400',
+  'en-curso': 'bg-sky-600 dark:bg-sky-400',
+  disponible: 'bg-amber-600 dark:bg-amber-400',
+  'bloqueada-prelacion': 'bg-slate-400 dark:bg-slate-600',
   'bloqueada-credito': 'bg-slate-500',
 }
 
@@ -53,7 +53,7 @@ export function Leyenda({
 }: Props) {
   const [abierta, setAbierta] = useState(!colapsadaPorDefecto)
   const [pestana, setPestana] = useState<Pestana>('sectores')
-  const tokens = useMemo(() => leerTokens(), [])
+  const tokens = leerTokens()
 
   const conteoSector = useMemo(() => {
     const c = new Map<Sector, number>(SECTORES.map((s) => [s, 0]))
@@ -91,7 +91,7 @@ export function Leyenda({
       <button
         type="button"
         onClick={() => setAbierta(true)}
-        className="pointer-events-auto rounded-lg border border-hairline bg-void-soft/90 px-3 py-2 text-xs text-slate-300 shadow-xl backdrop-blur transition hover:text-white"
+        className="pointer-events-auto rounded-md border border-hairline bg-void-soft px-3 py-2 text-xs font-medium text-ink shadow-xs transition hover:bg-surface-alt"
       >
         Leyenda
       </button>
@@ -99,15 +99,15 @@ export function Leyenda({
   }
 
   return (
-    <div className="pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-hairline bg-void-soft/90 shadow-2xl backdrop-blur">
+    <div className="pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-hairline bg-void-soft shadow-sm">
       <div className="flex items-center border-b border-hairline">
         {(['sectores', 'estados', 'compuertas', 'datos'] as const).map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => setPestana(p)}
-            className={`flex-1 px-1.5 py-2 text-[10px] tracking-wider uppercase transition ${
-              pestana === p ? 'bg-white/5 text-white' : 'text-slate-500 hover:text-slate-300'
+            className={`flex-1 px-1.5 py-2 text-[11px] font-medium capitalize transition ${
+              pestana === p ? 'bg-surface-alt text-ink' : 'text-ink-muted hover:text-ink'
             }`}
           >
             {p}
@@ -117,7 +117,7 @@ export function Leyenda({
           type="button"
           onClick={() => setAbierta(false)}
           aria-label="Ocultar leyenda"
-          className="px-2.5 py-2 text-slate-500 transition hover:text-white"
+          className="px-2.5 py-2 text-ink-muted transition hover:text-ink"
         >
           ✕
         </button>
@@ -137,8 +137,8 @@ export function Leyenda({
                     <button
                       type="button"
                       onClick={() => onFiltrar(activo ? null : s)}
-                      className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition ${
-                        activo ? 'bg-white/10' : 'hover:bg-white/5'
+                      className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left transition ${
+                        activo ? 'bg-surface-alt font-medium' : 'hover:bg-surface-alt/60'
                       }`}
                     >
                       <span
@@ -146,10 +146,10 @@ export function Leyenda({
                         className="size-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: tokens.sector[s] }}
                       />
-                      <span className="truncate text-xs text-slate-300">
+                      <span className="truncate text-xs text-ink">
                         {NOMBRE_SECTOR[s]}
                       </span>
-                      <span className="ml-auto shrink-0 text-[11px] text-slate-500">
+                      <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-faint">
                         {conteoSector.get(s)}
                       </span>
                     </button>
@@ -157,7 +157,7 @@ export function Leyenda({
                 )
               })}
             </ul>
-            <p className="mt-2 border-t border-hairline px-2 pt-2 text-[11px] leading-relaxed text-slate-500">
+            <p className="mt-2 border-t border-hairline px-2 pt-2 text-[11px] leading-relaxed text-ink-muted">
               El radio es el semestre; el ángulo, el sector. El ancho de cada brazo es
               proporcional a su número de materias.
             </p>
@@ -174,18 +174,18 @@ export function Leyenda({
                     <button
                       type="button"
                       onClick={() => onFiltrarEstado(activo ? null : e)}
-                      className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition ${
-                        activo ? 'bg-white/10' : 'hover:bg-white/5'
+                      className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left transition ${
+                        activo ? 'bg-surface-alt font-medium' : 'hover:bg-surface-alt/60'
                       }`}
                     >
                       <span
                         aria-hidden
                         className={`size-2.5 shrink-0 rounded-full ${PUNTO_ESTADO[e]}`}
                       />
-                      <span className="truncate text-xs text-slate-300">
+                      <span className="truncate text-xs text-ink">
                         {NOMBRE_ESTADO[e]}
                       </span>
-                      <span className="ml-auto shrink-0 text-[11px] text-slate-500">
+                      <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-faint">
                         {conteoEstado.get(e)}
                       </span>
                     </button>
@@ -193,8 +193,8 @@ export function Leyenda({
                 )
               })}
             </ul>
-            <p className="mt-2 border-t border-hairline px-2 pt-2 text-[11px] leading-relaxed text-slate-500">
-              <strong className="text-amber-200">Disponible</strong> es lo que puedes
+            <p className="mt-2 border-t border-hairline px-2 pt-2 text-[11px] leading-relaxed text-ink-muted">
+              <strong className="text-amber-700 dark:text-amber-200">Disponible</strong> es lo que puedes
               inscribir ahora: prelaciones aprobadas y compuerta cumplida.
             </p>
           </>
@@ -202,13 +202,13 @@ export function Leyenda({
 
         {pestana === 'compuertas' && (
           <>
-            <p className="px-2 py-1.5 text-[11px] leading-relaxed text-slate-500">
+            <p className="px-2 py-1.5 text-[11px] leading-relaxed text-ink-muted">
               Estas materias no dependen de aprobar otra, sino de acumular créditos.
               {hayProgreso && (
                 <>
                   {' '}
                   Llevas{' '}
-                  <strong className="text-slate-300">{resumen.ucAprobadas} U.C.</strong>
+                  <strong className="font-mono text-ink">{resumen.ucAprobadas} U.C.</strong>
                 </>
               )}
             </p>
@@ -217,14 +217,16 @@ export function Leyenda({
                 const muestra = grafo.materias.get(g.materias[0])!
                 const estado = evaluarCompuerta(muestra, resumen.ucAprobadas)!
                 return (
-                  <li key={nivel} className="rounded bg-white/[0.03] px-2 py-1.5">
+                  <li key={nivel} className="rounded-sm border border-hairline bg-surface-alt/40 px-2 py-1.5">
                     <p className="flex items-baseline gap-2">
-                      <span className="text-xs font-semibold text-slate-200">{nivel}</span>
+                      <span className="font-mono text-xs font-semibold text-ink">{nivel}</span>
                       {hayProgreso &&
                         (estado.cumplida ? (
-                          <span className="text-[10px] text-emerald-400">alcanzada</span>
+                          <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                            alcanzada
+                          </span>
                         ) : (
-                          <span className="text-[10px] text-slate-500">
+                          <span className="font-mono text-[10px] text-ink-faint">
                             faltan {estado.faltan}
                           </span>
                         ))}
@@ -235,7 +237,7 @@ export function Leyenda({
                           <button
                             type="button"
                             onClick={() => onIr(id)}
-                            className="w-full truncate text-left text-[11px] text-slate-400 transition hover:text-white"
+                            className="w-full truncate text-left text-[11px] text-ink-muted transition hover:text-ink"
                           >
                             {grafo.materias.get(id)!.nombre}
                           </button>
@@ -253,28 +255,28 @@ export function Leyenda({
           <div className="flex flex-col gap-3">
             <Respaldo historial={historial} onImportar={onImportar} />
 
-            <div className="flex flex-col gap-3 border-t border-hairline px-2 pt-3 text-[11px] leading-relaxed text-slate-400">
-              <p className="text-slate-500">
+            <div className="flex flex-col gap-3 border-t border-hairline px-2 pt-3 text-[11px] leading-relaxed text-ink-muted">
+              <p>
                 El índice se calcula según las Normas de Evaluación del Rendimiento
                 Estudiantil de la UNET (C-3, Cap. VII). Es{' '}
-                <strong className="text-slate-300">referencial</strong> y no sustituye a
+                <strong className="text-ink">referencial</strong> y no sustituye a
                 Control de Estudios.
               </p>
               <p>
                 Última verificación del pensum:{' '}
-                <strong className="text-slate-200">{meta.verificado}</strong>
+                <strong className="font-mono text-ink">{meta.verificado}</strong>
               </p>
               <ul className="flex flex-col gap-2">
                 {meta.fuentes.map((f) => (
                   <li key={f.id}>
-                    <p className="text-slate-300">{f.titulo}</p>
-                    {f.fecha && <p className="text-slate-500">{f.fecha}</p>}
+                    <p className="font-medium text-ink">{f.titulo}</p>
+                    {f.fecha && <p className="font-mono text-ink-faint">{f.fecha}</p>}
                     {f.url && (
                       <a
                         href={f.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="break-all text-sky-400 hover:underline"
+                        className="break-all text-accent hover:underline"
                       >
                         {f.url}
                       </a>
@@ -282,7 +284,7 @@ export function Leyenda({
                   </li>
                 ))}
               </ul>
-              <p className="text-slate-500">
+              <p className="text-ink-faint">
                 {meta.discrepancias.length} discrepancias entre fuentes resueltas y{' '}
                 {meta.inferencias.length} datos inferidos, documentados en el dataset.
               </p>

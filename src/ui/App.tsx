@@ -18,8 +18,7 @@ import {
   cargarHistorial,
   guardarHistorial,
 } from '../persistencia/historial'
-import { GrafoOrbital, type OrdenCamara } from '../view/GrafoOrbital'
-import { AVISO_SIN_WEBGL, hayWebGL } from '../view/webgl'
+import { GrafoObsidian, type OrdenCamara } from '../view/GrafoObsidian'
 import {
   SIN_PANEL,
   altoLibreCromoInferior,
@@ -51,8 +50,15 @@ import { useEnrutado } from './useVista'
 import { sinFiltros, type Direccion } from './direccion'
 import type { PlanEvaluacion } from '../evaluacion/plan'
 import { useTeclado } from './useTeclado'
+import { useTema } from './useTema'
+import { SelectorTema } from './SelectorTema'
+import { Inicio } from './Inicio'
 
 export function App() {
+  const { tema, alternarTema } = useTema()
+  const [mostrarInicio, setMostrarInicio] = useState(
+    () => window.location.hash === '' || window.location.hash === '#/',
+  )
   const grafo = useMemo(() => construirGrafo(pensum), [])
   const {
     direccion,
@@ -124,21 +130,15 @@ export function App() {
   const colapsar = debeColapsar(tramo)
   const forma = formaDelPanel(tramo)
 
-  // Sin WebGL la escena no se monta y la lista es el destino, cualquiera que
-  // sea el fragmento de la URL (design.md, D6).
-  const webgl = useMemo(() => hayWebGL(), [])
-
   // Bajo el umbral el grafo no se ofrece por defecto, pero un fragmento que lo
-  // pide explícitamente es una intención y se respeta (design.md, D4). Sin
-  // WebGL no hay nada que respetar.
+  // pide explícitamente es una intención y se respeta (design.md, D4).
   const [insisteEnGrafo, setInsisteEnGrafo] = useState(false)
   const estrecho = ancho > 0 && ancho < ANCHO_MINIMO_GRAFO
   // Solo `#/grafo` es una intención explícita. La ausencia de fragmento y `#/`
   // son el destino por defecto, no una petición, y bajo el umbral el destino
   // por defecto es la lista.
   const grafoPedidoPorURL = useRef(window.location.hash === '#/grafo')
-  const puedeGrafo =
-    webgl && (!estrecho || insisteEnGrafo || grafoPedidoPorURL.current)
+  const puedeGrafo = !estrecho || insisteEnGrafo || grafoPedidoPorURL.current
   const vista = !puedeGrafo && vistaPedida === 'grafo' ? 'plan' : vistaPedida
 
   // La caída a la lista se fija en el fragmento en vez de quedarse como una
@@ -157,11 +157,6 @@ export function App() {
   )
 
   const [hover, setHover] = useState<string | null>(null)
-  // La rotación arranca apagada, así que nunca se inicia sola: eso es lo que
-  // pide `prefers-reduced-motion`. NO se acota con la preferencia — hacerlo
-  // rompería que el usuario pueda pedirla desde su control, y una preferencia
-  // no es una incapacidad (design.md, D4).
-  const [girando, setGirando] = useState(false)
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [orden, setOrden] = useState<OrdenCamara | null>(null)
   const nonce = useRef(0)
@@ -288,7 +283,6 @@ export function App() {
 
   const irA = useCallback(
     (id: string) => {
-      setGirando(false)
       setSeleccion(id)
     },
     [setSeleccion],
@@ -313,7 +307,6 @@ export function App() {
   // su plan inicial ya creado en la calculadora.
   const verEnGrafo = useCallback(
     (id: string) => {
-      setGirando(false)
       irAVistaConMateria('grafo', id)
     },
     [irAVistaConMateria],
@@ -350,6 +343,22 @@ export function App() {
 
   const materia = seleccion === null ? null : (grafo.materias.get(seleccion) ?? null)
 
+  if (mostrarInicio) {
+    return (
+      <Inicio
+        totalMaterias={grafo.materias.size}
+        totalUC={resumen.ucTotales}
+        tema={tema}
+        onAlternarTema={alternarTema}
+        onIniciar={(v) => {
+          setMostrarInicio(false)
+          if (v === 'grafo' && estrecho) setInsisteEnGrafo(true)
+          irAVista(v)
+        }}
+      />
+    )
+  }
+
   if (vista === 'plan') {
     return (
       <div className="relative h-full w-full">
@@ -364,14 +373,12 @@ export function App() {
           onVerEnGrafo={verEnGrafo}
           onCalcular={calcularMateria}
           aviso={
-            !webgl
-              ? AVISO_SIN_WEBGL
-              : estrecho
-                ? 'El grafo 3D necesita una pantalla más ancha. Mientras tanto, aquí está el pensum como lista.'
-                : null
+            estrecho
+              ? 'El grafo necesita una pantalla más ancha. Mientras tanto, aquí está el pensum como lista.'
+              : null
           }
           onVerGrafoIgual={
-            webgl && estrecho && !insisteEnGrafo
+            estrecho && !insisteEnGrafo
               ? () => {
                   setInsisteEnGrafo(true)
                   irAVista('grafo')
@@ -380,7 +387,10 @@ export function App() {
           }
         />
         <div className="absolute top-4 right-4">
-          <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          <div className="pointer-events-auto flex items-center gap-2">
+            <SelectorTema tema={tema} onAlternar={alternarTema} />
+            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          </div>
         </div>
       </div>
     )
@@ -400,7 +410,10 @@ export function App() {
           onRegistrar={registrarDefinitiva}
         />
         <div className="absolute top-4 right-4">
-          <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          <div className="pointer-events-auto flex items-center gap-2">
+            <SelectorTema tema={tema} onAlternar={alternarTema} />
+            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          </div>
         </div>
       </div>
     )
@@ -408,7 +421,7 @@ export function App() {
 
   return (
     <div className="relative h-full w-full">
-      <GrafoOrbital
+      <GrafoObsidian
         grafo={grafo}
         resaltado={resaltado}
         sectorFiltrado={sectorFiltrado}
@@ -416,17 +429,14 @@ export function App() {
         estadoFiltrado={estadoFiltrado}
         estados={estados}
         progresoActivo={progresoActivo}
-        girando={girando}
         franjaPanel={materia === null ? SIN_PANEL : franjaDelPanel(forma, ancho, alto)}
         onHover={setHover}
         onSelect={setSeleccion}
-        // Cualquier gesto sobre la escena detiene la rotación: seguir girando
-        // mientras alguien la manipula es pelearse con él.
-        onIntervenir={() => setGirando(false)}
         movimientoReducido={movimientoReducido}
         nombreSeleccion={materia?.nombre ?? null}
         onVerLista={() => irAVista('plan')}
         orden={orden}
+        tema={tema}
       />
 
       {/* Cromo 2D. `pointer-events-none` deja que el ratón llegue al lienzo;
@@ -441,12 +451,12 @@ export function App() {
           style={{ maxWidth: `calc(100vw - 2rem)` }}
         >
           <div>
-            <h1 className="text-sm font-semibold tracking-wide text-white">
+            <h1 className="text-sm font-semibold tracking-tight text-ink">
               Pensum · Ingeniería en Informática
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-muted">
               {pensum.meta.universidad.replace(/ \(UNET\)$/, '')} ·{' '}
-              {grafo.materias.size} materias
+              <span className="font-mono">{grafo.materias.size}</span> materias
             </p>
           </div>
           <Cabecera
@@ -469,7 +479,7 @@ export function App() {
             onQuitarTodos={() => reemplazar(sinFiltros(direccion))}
           />
           {avisoAlmacen && (
-            <p className="pointer-events-auto max-w-80 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+            <p className="pointer-events-auto max-w-80 rounded-md border border-amber-600/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">
               {avisoAlmacen}
             </p>
           )}
@@ -483,12 +493,13 @@ export function App() {
             top: tramo === 'estrecho' ? altoCabecera + 24 : 16,
           }}
         >
-          <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          <div className="pointer-events-auto flex items-center gap-2">
+            <SelectorTema tema={tema} onAlternar={alternarTema} />
+            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+          </div>
           <Controles
-            girando={girando}
-            onGirar={setGirando}
             onVistaInicial={() => setOrden({ tipo: 'inicial', nonce: (nonce.current += 1) })}
-            onVistaCenital={() => setOrden({ tipo: 'cenital', nonce: (nonce.current += 1) })}
+            onReagitar={() => setOrden({ tipo: 'reagitar', nonce: (nonce.current += 1) })}
           />
           <AyudaTeclado
             abierta={ayudaAbierta}

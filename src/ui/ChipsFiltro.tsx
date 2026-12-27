@@ -38,7 +38,7 @@ function Chip({
   onQuitar: () => void
 }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-md bg-white/10 py-1 pr-1 pl-2 text-[11px] text-slate-200">
+    <span className="flex items-center gap-1.5 rounded-sm bg-surface-alt py-1 pr-1 pl-2 text-[11px] text-ink">
       {color && (
         <span
           aria-hidden
@@ -51,7 +51,7 @@ function Chip({
         type="button"
         onClick={onQuitar}
         aria-label={`Quitar el filtro ${texto}`}
-        className="rounded px-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+        className="rounded-sm px-1 text-ink-muted transition hover:bg-void-soft hover:text-ink"
       >
         ✕
       </button>
@@ -75,8 +75,8 @@ export function ChipsFiltro({
   const tokens = leerTokens()
 
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-hairline bg-void-soft/90 px-2 py-1.5 shadow-xl backdrop-blur">
-      <span className="px-0.5 text-[10px] tracking-wider text-slate-500 uppercase">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-hairline bg-void-soft px-2 py-1.5 shadow-xs">
+      <span className="px-0.5 text-[11px] font-medium text-ink-muted">
         Filtrando
       </span>
 
@@ -98,13 +98,13 @@ export function ChipsFiltro({
         <button
           type="button"
           onClick={onQuitarTodos}
-          className="rounded-md px-2 py-1 text-[11px] text-slate-400 transition hover:bg-white/5 hover:text-white"
+          className="rounded-sm px-2 py-1 text-[11px] text-ink-muted transition hover:bg-surface-alt hover:text-ink"
         >
           Limpiar todo
         </button>
       )}
-      <span className="flex items-center gap-1 px-1 text-[10px] text-slate-500">
-        <kbd className="rounded border border-hairline bg-white/5 px-1 py-0.5 font-sans">
+      <span className="flex items-center gap-1 px-1 text-[10px] text-ink-faint">
+        <kbd className="rounded-sm border border-hairline bg-surface-alt px-1 py-0.5 font-mono">
           Esc
         </kbd>
         limpia todo

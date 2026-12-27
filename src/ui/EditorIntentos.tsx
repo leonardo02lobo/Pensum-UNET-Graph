@@ -30,19 +30,19 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <h3 className="text-[11px] font-medium tracking-wider text-slate-500 uppercase">
+        <h3 className="text-[11px] font-medium text-ink-muted">
           Mi historial
         </h3>
         {efectiva !== null && (
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-ink-muted">
             nota efectiva{' '}
-            <strong className="text-white tabular-nums">{formatearNota(efectiva)}</strong>
+            <strong className="font-mono text-ink tabular-nums">{formatearNota(efectiva)}</strong>
           </span>
         )}
       </div>
 
       {intentos.length === 0 && editando === null && (
-        <p className="px-2 text-sm text-slate-500">Sin intentos registrados.</p>
+        <p className="px-2 text-sm text-ink-faint">Sin intentos registrados.</p>
       )}
 
       <ul className="flex flex-col gap-1">
@@ -58,35 +58,35 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
           ) : (
             <li
               key={k}
-              className="flex items-center gap-2 rounded bg-white/[0.03] px-2 py-1.5"
+              className="flex items-center gap-2 rounded-sm border border-hairline bg-surface-alt/40 px-2 py-1.5"
             >
-              <span className="text-[10px] tabular-nums text-slate-600">{k + 1}</span>
-              <span className="text-[12px] text-slate-300">{ETIQUETA_TIPO[i.tipo]}</span>
+              <span className="font-mono text-[10px] tabular-nums text-ink-faint">{k + 1}</span>
+              <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
               {i.tipo === 'retiro' && (
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10px] text-ink-muted">
                   {i.desincorporado ? 'con desinc.' : 'sin desinc.'}
                 </span>
               )}
               {i.nota !== null && (
                 <span
-                  className={`rounded px-1.5 text-[11px] font-semibold tabular-nums ${
+                  className={`rounded-sm px-1.5 font-mono text-[11px] font-semibold tabular-nums ${
                     i.nota >= NOTA_APROBATORIA
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-rose-500/20 text-rose-300'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                   }`}
                 >
                   {i.nota}
                 </span>
               )}
               {!pesaEnIndice(i) && (
-                <span className="text-[10px] text-slate-600" title="No entra al índice">
+                <span className="text-[10px] text-ink-faint" title="No entra al índice">
                   fuera del índice
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setEditando(k)}
-                className="ml-auto rounded px-1.5 text-[11px] text-slate-500 transition hover:text-white"
+                className="ml-auto rounded-sm px-1.5 text-[11px] text-ink-muted transition hover:text-ink"
               >
                 Editar
               </button>
@@ -94,7 +94,7 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
                 type="button"
                 aria-label="Eliminar intento"
                 onClick={() => onCambiar(intentos.filter((_, j) => j !== k))}
-                className="rounded px-1 text-[11px] text-slate-600 transition hover:text-rose-300"
+                className="rounded-sm px-1 text-[11px] text-ink-faint transition hover:text-rose-600 dark:hover:text-rose-300"
               >
                 ✕
               </button>
@@ -114,7 +114,7 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
           <button
             type="button"
             onClick={() => setEditando('nuevo')}
-            className="rounded border border-dashed border-hairline px-2 py-1.5 text-[11px] text-slate-400 transition hover:border-slate-600 hover:text-white"
+            className="rounded-sm border border-dashed border-hairline px-2 py-1.5 text-[11px] text-ink-muted transition hover:border-ink-muted hover:text-ink"
           >
             + Registrar intento
           </button>

@@ -21,7 +21,7 @@ interface Props {
  * algo que se recorre.
  */
 export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: Props) {
-  const tokens = useMemo(() => leerTokens(), [])
+  const tokens = leerTokens()
 
   const porSemestre = useMemo(() => {
     const m = new Map<number, string[]>()
@@ -47,12 +47,13 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
     <div className="pointer-events-auto flex flex-col items-center gap-2">
       {activo !== null && (
         <div
-          className={`max-h-[34vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-hairline bg-void-soft/90 p-2 shadow-2xl backdrop-blur ${
+          className={`max-h-[34vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-hairline bg-void-soft p-2 shadow-sm ${
             compacto ? "w-[20rem]" : "w-[26rem]"
           }`}
         >
-          <p className="px-2 pt-1 pb-2 text-[11px] tracking-wider text-slate-500 uppercase">
-            Semestre {activo} · {materias.length} materias · {uc} U.C.
+          <p className="px-2 pt-1 pb-2 text-[11px] font-medium text-ink-muted">
+            Semestre {activo} · <span className="font-mono">{materias.length}</span> materias ·{' '}
+            <span className="font-mono">{uc}</span> U.C.
           </p>
           <ul className={`grid gap-0.5 ${compacto ? "grid-cols-1" : "grid-cols-2"}`}>
             {materias.map((id) => {
@@ -62,7 +63,7 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
                   <button
                     type="button"
                     onClick={() => onIr(id)}
-                    className="flex w-full items-center gap-2 rounded px-2 py-1 text-left transition hover:bg-white/5"
+                    className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left transition hover:bg-surface-alt"
                   >
                     <span
                       aria-hidden
@@ -72,11 +73,11 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
                           m.gate !== null ? tokens.gate : colorDeSector(tokens, m.sector),
                       }}
                     />
-                    <span className="truncate text-[12px] text-slate-300">{m.nombre}</span>
+                    <span className="truncate text-[12px] text-ink">{m.nombre}</span>
                     {/* El punto distingue compuerta de sector solo por color.
                         Quien no lo perciba necesita el dato en texto. */}
                     {m.gate !== null && (
-                      <span className="ml-auto shrink-0 text-[10px] text-slate-500">
+                      <span className="ml-auto shrink-0 font-mono text-[10px] text-ink-faint">
                         {formatearUmbral(m.gate)}
                       </span>
                     )}
@@ -93,10 +94,10 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
           texto ilegible; colapsar conserva el tamaño de lo que queda visible
           y sigue dando acceso a los diez semestres (design.md, D5). */}
       {compacto ? (
-        <div className="flex items-center gap-2 rounded-xl border border-hairline bg-void-soft/90 px-2 py-1.5 shadow-2xl backdrop-blur">
+        <div className="flex items-center gap-2 rounded-md border border-hairline bg-void-soft px-2 py-1.5 shadow-xs">
           <label
             htmlFor="selector-semestre"
-            className="text-[10px] tracking-wider text-slate-600 uppercase"
+            className="text-[11px] font-medium text-ink-muted"
           >
             Semestre
           </label>
@@ -104,7 +105,7 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
             id="selector-semestre"
             value={activo ?? ''}
             onChange={(e) => onElegir(e.target.value === '' ? null : Number(e.target.value))}
-            className="rounded-md bg-white/5 px-2 py-1 text-[12px] text-slate-200 outline-none"
+            className="rounded-sm border border-hairline bg-surface-alt px-2 py-1 font-mono text-[12px] text-ink outline-none"
           >
             <option value="">Todos</option>
             {semestres.map((s) => (
@@ -115,8 +116,8 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
           </select>
         </div>
       ) : (
-        <div className="flex items-center gap-1 rounded-xl border border-hairline bg-void-soft/90 p-1.5 shadow-2xl backdrop-blur">
-          <span className="px-1.5 text-[10px] tracking-wider text-slate-600 uppercase">
+        <div className="flex items-center gap-1 rounded-md border border-hairline bg-void-soft p-1.5 shadow-xs">
+          <span className="px-1.5 text-[11px] font-medium text-ink-muted">
             Semestre
           </span>
           {semestres.map((s) => (
@@ -125,10 +126,10 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
               type="button"
               onClick={() => onElegir(activo === s ? null : s)}
               aria-pressed={activo === s}
-              className={`size-7 rounded-md text-[11px] tabular-nums transition ${
+              className={`size-7 rounded-sm font-mono text-[11px] tabular-nums transition ${
                 activo === s
-                  ? 'bg-white/15 font-semibold text-white'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  ? 'bg-surface-alt font-semibold text-ink'
+                  : 'text-ink-muted hover:bg-surface-alt hover:text-ink'
               }`}
             >
               {s}
@@ -138,7 +139,7 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
             <button
               type="button"
               onClick={() => onElegir(null)}
-              className="ml-1 rounded-md px-2 py-1 text-[11px] text-slate-500 transition hover:text-white"
+              className="ml-1 rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:text-ink"
             >
               Todos
             </button>
