@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "@types/d3-force": "^3.0.10",
     "@types/node": "^26.4.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
@@ -24,6 +25,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "d3-force": "^3.0.1",
     "graphology": "^0.26.0",
     "graphology-dag": "^0.4.1",
     "graphology-traversal": "^0.3.1",

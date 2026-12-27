@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import type { PensumGraph } from '../model/graph'
 import { colorDeSector, leerTokens } from '../view/tokens'
 import { propsDelCampo, useComboMaterias } from './useComboMaterias'
@@ -24,7 +23,7 @@ interface Props {
 }
 
 export function Buscador({ grafo, onElegir, campoRef }: Props) {
-  const tokens = useMemo(() => leerTokens(), [])
+  const tokens = leerTokens()
   const c = useComboMaterias(grafo, onElegir, campoRef)
 
   return (
@@ -33,7 +32,7 @@ export function Buscador({ grafo, onElegir, campoRef }: Props) {
         {...propsDelCampo(c)}
         placeholder="Buscar materia o código…   /"
         aria-label="Buscar materia o código. Atajo: barra inclinada"
-        className="w-full rounded-lg border border-hairline bg-void-soft/90 px-3 py-2 text-sm text-slate-200 shadow-xl backdrop-blur placeholder:text-slate-500 focus:border-slate-500"
+        className="w-full rounded-md border border-hairline bg-void-soft px-3 py-2 text-sm text-ink shadow-xs placeholder:text-ink-faint focus:border-ink-muted"
       />
 
       <p className="sr-only" role="status" aria-live="polite">
@@ -41,9 +40,9 @@ export function Buscador({ grafo, onElegir, campoRef }: Props) {
       </p>
 
       {c.abierta && (
-        <div className="mt-1.5 overflow-hidden rounded-lg border border-hairline bg-void-soft/95 shadow-2xl backdrop-blur">
+        <div className="mt-1.5 overflow-hidden rounded-md border border-hairline bg-void-soft shadow-sm">
           {c.resultados.length === 0 ? (
-            <p className="px-3 py-2.5 text-sm text-slate-500">
+            <p className="px-3 py-2.5 text-sm text-ink-muted">
               Ninguna materia coincide con «{c.texto.trim()}».
             </p>
           ) : (
@@ -59,7 +58,7 @@ export function Buscador({ grafo, onElegir, campoRef }: Props) {
                   onMouseEnter={() => c.setActivo(i)}
                   onClick={() => c.elegir(m.id)}
                   className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition ${
-                    i === c.activo ? 'bg-white/10' : ''
+                    i === c.activo ? 'bg-surface-alt' : ''
                   }`}
                 >
                   <span
@@ -67,8 +66,8 @@ export function Buscador({ grafo, onElegir, campoRef }: Props) {
                     className="size-2 shrink-0 rounded-full"
                     style={{ backgroundColor: colorDeSector(tokens, m.sector) }}
                   />
-                  <span className="truncate text-sm text-slate-200">{m.nombre}</span>
-                  <span className="ml-auto shrink-0 text-xs text-slate-500">
+                  <span className="truncate text-sm text-ink">{m.nombre}</span>
+                  <span className="ml-auto shrink-0 font-mono text-xs text-ink-faint">
                     S{m.semestre}
                   </span>
                 </li>

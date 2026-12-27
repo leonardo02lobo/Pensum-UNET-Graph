@@ -24,7 +24,7 @@ const ATAJOS: readonly Atajo[] = [
 
 function Tecla({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-hairline bg-white/5 px-1.5 py-0.5 font-sans text-[11px] text-slate-300">
+    <kbd className="rounded-sm border border-hairline bg-surface-alt px-1.5 py-0.5 font-mono text-[11px] text-ink">
       {children}
     </kbd>
   )
@@ -44,17 +44,17 @@ export function AyudaTeclado({ abierta, onAlternar }: Props) {
         aria-expanded={abierta}
         aria-label="Atajos de teclado"
         title="Atajos de teclado"
-        className={`flex size-9 items-center justify-center rounded-lg border border-hairline text-[13px] transition ${
-          abierta ? 'bg-white/10 text-white' : 'bg-void-soft/90 text-slate-400 hover:text-white'
+        className={`flex size-9 items-center justify-center rounded-md border border-hairline font-mono text-[13px] shadow-xs transition ${
+          abierta ? 'bg-surface-alt text-ink' : 'bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
         }`}
       >
         ?
       </button>
 
       {abierta && (
-        <div className="w-64 rounded-xl border border-hairline bg-void-soft/95 p-2.5 shadow-2xl backdrop-blur">
-          <p className="px-1 pb-2 text-[10px] tracking-wider text-slate-500 uppercase">
-            Teclado
+        <div className="w-64 rounded-md border border-hairline bg-void-soft p-3 shadow-sm">
+          <p className="px-1 pb-2 text-[11px] font-medium text-ink-muted">
+            Atajos de teclado
           </p>
           <dl className="flex flex-col gap-1.5">
             {ATAJOS.map((a) => (
@@ -64,11 +64,11 @@ export function AyudaTeclado({ abierta, onAlternar }: Props) {
                     <Tecla key={t}>{t}</Tecla>
                   ))}
                 </dt>
-                <dd className="text-[11px] leading-relaxed text-slate-400">{a.hace}</dd>
+                <dd className="text-[11px] leading-relaxed text-ink-muted">{a.hace}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 border-t border-hairline px-1 pt-2 text-[10px] leading-relaxed text-slate-500">
+          <p className="mt-2 border-t border-hairline px-1 pt-2 text-[10px] leading-relaxed text-ink-faint">
             Las flechas caminan el grafo por sus propias aristas. Mientras escribes en un
             campo se comportan como siempre.
           </p>

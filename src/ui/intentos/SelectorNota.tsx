@@ -40,18 +40,18 @@ export function SelectorNota({ valor, onCambiar, etiqueta }: Props) {
             onClick={() => onCambiar(n)}
             aria-pressed={activa}
             title={aprobatoria ? `${n} · aprobatoria` : `${n} · reprobatoria`}
-            className={`size-7 rounded text-[12px] tabular-nums transition ${
+            className={`size-7 rounded-sm font-mono text-[12px] tabular-nums transition ${
               // La frontera 4|5 se marca con una separación, para que la escala
               // se lea sin tener que recordar dónde aprueba.
               n === NOTA_APROBATORIA ? 'ml-2' : ''
             } ${
               activa
                 ? aprobatoria
-                  ? 'bg-emerald-500 font-semibold text-white'
-                  : 'bg-rose-500 font-semibold text-white'
+                  ? 'bg-emerald-600 font-semibold text-white'
+                  : 'bg-rose-600 font-semibold text-white'
                 : aprobatoria
-                  ? 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'bg-rose-500/10 text-rose-300 hover:bg-rose-500/25'
+                  ? 'bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300'
+                  : 'bg-rose-500/12 text-rose-700 hover:bg-rose-500/25 dark:text-rose-300'
             }`}
           >
             {n}

@@ -9,60 +9,13 @@ import {
 } from '../data/tablaConversion'
 
 /**
- * Conversor del Artículo 42.
- *
- * Sustituye a modelar actividades anidadas dentro de cada parcial: quien tiene
- * «17 de 20» lo convierte aquí y escribe la calificación resultante en su
- * parcial.
+ * Conversor compacto del Artículo 42 (UNET).
  */
 
-function Campo({
-  etiqueta,
-  valor,
-  onCambiar,
-  sufijo,
-  paso = 1,
-}: {
-  etiqueta: string
-  valor: string
-  onCambiar: (v: string) => void
-  sufijo?: string
-  paso?: number
-}) {
-  return (
-    <label className="flex flex-1 flex-col gap-1">
-      <span className="text-[10px] tracking-wider text-slate-500 uppercase">{etiqueta}</span>
-      <div className="flex items-center gap-1">
-        <input
-          type="number"
-          step={paso}
-          value={valor}
-          onChange={(e) => onCambiar(e.target.value)}
-          className="w-full rounded border border-hairline bg-white/5 px-2 py-1 text-sm text-slate-200 tabular-nums outline-none focus:border-slate-500"
-        />
-        {sufijo && <span className="text-xs text-slate-500">{sufijo}</span>}
-      </div>
-    </label>
-  )
-}
-
-function Resultado({ nota, detalle }: { nota: number | null; detalle?: string }) {
-  return (
-    <div className="flex min-w-24 flex-col items-center justify-center rounded-lg bg-white/[0.04] px-3 py-2">
-      <span className="text-[10px] tracking-wider text-slate-500 uppercase">Nota</span>
-      <span
-        className={`text-xl font-semibold tabular-nums ${
-          nota === null ? 'text-slate-600' : nota >= 5 ? 'text-emerald-400' : 'text-rose-400'
-        }`}
-      >
-        {nota === null ? '—' : nota.toFixed(1).replace('.', ',')}
-      </span>
-      {detalle && <span className="text-[10px] text-slate-500">{detalle}</span>}
-    </div>
-  )
-}
+type ModoConversor = 'puntaje' | 'porcentaje' | 'meta'
 
 export function Conversor() {
+  const [modo, setModo] = useState<ModoConversor>('puntaje')
   const [obtenido, setObtenido] = useState('17')
   const [maximo, setMaximo] = useState('20')
   const [porcentaje, setPorcentaje] = useState('51')
@@ -92,80 +45,170 @@ export function Conversor() {
   }, [notaObjetivo])
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-hairline bg-void-soft/60 p-4">
-      <div>
-        <h2 className="text-sm font-semibold text-white">Conversor</h2>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-          Tabla del Artículo 42 ({VERSION_TABLA}). No es una regla de tres: el 50 % es
-          4,9 y el 51 % es 5,0.{' '}
-          <a
-            href={URL_TABLA_OFICIAL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sky-400 hover:underline"
-          >
-            Tabla oficial
-          </a>
-        </p>
-      </div>
+    <section className="flex flex-col gap-3 rounded-md border border-hairline bg-void-soft p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">Conversor Art. 42</h2>
+          <p className="text-[11px] text-ink-muted">
+            Tabla oficial ({VERSION_TABLA}) ·{' '}
+            <a
+              href={URL_TABLA_OFICIAL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-accent hover:underline"
+            >
+              Ver tabla
+            </a>
+          </p>
+        </div>
 
-      <div className="flex items-end gap-3">
-        <Campo etiqueta="Obtenido" valor={obtenido} onCambiar={setObtenido} paso={0.1} />
-        <span className="pb-1.5 text-slate-600">de</span>
-        <Campo etiqueta="Máximo" valor={maximo} onCambiar={setMaximo} paso={0.1} />
-        <Resultado
-          nota={desdePuntaje?.ok ? desdePuntaje.nota : null}
-          detalle={
-            desdePuntaje?.ok
-              ? `${desdePuntaje.porcentaje.toFixed(2).replace(/\.?0+$/, '')} %`
-              : undefined
-          }
-        />
-      </div>
-      {desdePuntaje && !desdePuntaje.ok && (
-        <p className="-mt-2 text-[11px] text-rose-300">{desdePuntaje.error}</p>
-      )}
-
-      <div className="flex items-end gap-3 border-t border-hairline pt-3">
-        <Campo
-          etiqueta="Porcentaje"
-          valor={porcentaje}
-          onCambiar={setPorcentaje}
-          sufijo="%"
-          paso={0.1}
-        />
-        <Resultado
-          nota={desdePorcentaje}
-          detalle={desdePorcentaje === 5 ? 'primer aprobatorio' : undefined}
-        />
-      </div>
-
-      <div className="flex items-end gap-3 border-t border-hairline pt-3">
-        <label className="flex flex-1 flex-col gap-1">
-          <span className="text-[10px] tracking-wider text-slate-500 uppercase">
-            Quiero sacar
-          </span>
-          <select
-            value={notaObjetivo}
-            onChange={(e) => setNotaObjetivo(e.target.value)}
-            className="w-full rounded border border-hairline bg-white/5 px-2 py-1 text-sm text-slate-200 tabular-nums outline-none focus:border-slate-500"
-          >
-            {calificacionesDeLaEscala().map((n) => (
-              <option key={n} value={n} className="bg-void-soft">
-                {n.toFixed(1).replace('.', ',')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex min-w-24 flex-col items-center justify-center rounded-lg bg-white/[0.04] px-3 py-2">
-          <span className="text-[10px] tracking-wider text-slate-500 uppercase">
-            Necesito
-          </span>
-          <span className="text-xl font-semibold text-white tabular-nums">
-            {pctNecesario === null ? '—' : `${pctNecesario} %`}
-          </span>
+        <div className="flex gap-0.5 rounded-sm border border-hairline bg-void p-0.5">
+          {(
+            [
+              ['puntaje', 'Pts'],
+              ['porcentaje', '%'],
+              ['meta', 'Meta'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setModo(id)}
+              className={`rounded-sm px-2 py-0.5 text-[11px] transition ${
+                modo === id
+                  ? 'bg-surface-alt font-medium text-ink'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
+
+      {modo === 'puntaje' && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-end gap-2">
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-[11px] text-ink-muted">Obtenido</span>
+              <input
+                type="number"
+                step={0.1}
+                value={obtenido}
+                onChange={(e) => setObtenido(e.target.value)}
+                className="w-full rounded-sm border border-hairline bg-void px-2 py-1 font-mono text-sm text-ink tabular-nums outline-none focus:border-ink-muted"
+              />
+            </label>
+            <span className="pb-1.5 text-xs text-ink-faint">de</span>
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-[11px] text-ink-muted">Máximo</span>
+              <input
+                type="number"
+                step={0.1}
+                value={maximo}
+                onChange={(e) => setMaximo(e.target.value)}
+                className="w-full rounded-sm border border-hairline bg-void px-2 py-1 font-mono text-sm text-ink tabular-nums outline-none focus:border-ink-muted"
+              />
+            </label>
+            <CajaResultado
+              valor={
+                desdePuntaje?.ok
+                  ? desdePuntaje.nota.toFixed(1).replace('.', ',')
+                  : '—'
+              }
+              aprobada={desdePuntaje?.ok ? desdePuntaje.nota >= 5 : null}
+              detalle={
+                desdePuntaje?.ok
+                  ? `${desdePuntaje.porcentaje.toFixed(1).replace(/\.0$/, '')} %`
+                  : undefined
+              }
+            />
+          </div>
+          {desdePuntaje && !desdePuntaje.ok && (
+            <p className="text-[11px] text-rose-700 dark:text-rose-300">
+              {desdePuntaje.error}
+            </p>
+          )}
+        </div>
+      )}
+
+      {modo === 'porcentaje' && (
+        <div className="flex items-end gap-2">
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-[11px] text-ink-muted">Porcentaje obtenido (%)</span>
+            <input
+              type="number"
+              step={0.1}
+              value={porcentaje}
+              onChange={(e) => setPorcentaje(e.target.value)}
+              className="w-full rounded-sm border border-hairline bg-void px-2 py-1 font-mono text-sm text-ink tabular-nums outline-none focus:border-ink-muted"
+            />
+          </label>
+          <CajaResultado
+            valor={
+              desdePorcentaje === null
+                ? '—'
+                : desdePorcentaje.toFixed(1).replace('.', ',')
+            }
+            aprobada={desdePorcentaje === null ? null : desdePorcentaje >= 5}
+            detalle={desdePorcentaje === 5 ? 'mínimo aprob.' : undefined}
+          />
+        </div>
+      )}
+
+      {modo === 'meta' && (
+        <div className="flex items-end gap-2">
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-[11px] text-ink-muted">Nota que quiero sacar</span>
+            <select
+              value={notaObjetivo}
+              onChange={(e) => setNotaObjetivo(e.target.value)}
+              className="w-full rounded-sm border border-hairline bg-void px-2 py-1 font-mono text-sm text-ink tabular-nums outline-none focus:border-ink-muted"
+            >
+              {calificacionesDeLaEscala().map((n) => (
+                <option key={n} value={n} className="bg-void-soft">
+                  {n.toFixed(1).replace('.', ',')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <CajaResultado
+            valor={pctNecesario === null ? '—' : `${pctNecesario} %`}
+            aprobada={null}
+            etiqueta="Necesitas"
+          />
+        </div>
+      )}
     </section>
+  )
+}
+
+function CajaResultado({
+  valor,
+  aprobada,
+  detalle,
+  etiqueta = 'Nota',
+}: {
+  valor: string
+  aprobada: boolean | null
+  detalle?: string
+  etiqueta?: string
+}) {
+  return (
+    <div className="flex min-w-20 flex-col items-center justify-center rounded-sm border border-hairline bg-surface-alt/50 px-2.5 py-1.5">
+      <span className="text-[10px] text-ink-muted">{etiqueta}</span>
+      <span
+        className={`font-mono text-lg leading-tight font-semibold tabular-nums ${
+          aprobada === null
+            ? 'text-ink'
+            : aprobada
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-rose-700 dark:text-rose-400'
+        }`}
+      >
+        {valor}
+      </span>
+      {detalle && <span className="font-mono text-[10px] text-ink-muted">{detalle}</span>}
+    </div>
   )
 }

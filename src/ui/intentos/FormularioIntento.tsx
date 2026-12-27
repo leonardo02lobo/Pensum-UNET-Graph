@@ -34,7 +34,7 @@ export function FormularioIntento({ inicial, onGuardar, onCancelar }: Props) {
   const previo: Intento = { tipo, nota: notaAplica ? nota : null, desincorporado }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-hairline bg-white/[0.03] p-3">
+    <div className="flex flex-col gap-3 rounded-md border border-hairline bg-surface-alt/40 p-3">
       <div className="flex flex-wrap gap-1">
         {(Object.keys(ETIQUETA_TIPO) as TipoIntento[]).map((t) => (
           <button
@@ -45,10 +45,10 @@ export function FormularioIntento({ inicial, onGuardar, onCancelar }: Props) {
               if (!admiteNota(t)) setNota(null)
             }}
             aria-pressed={tipo === t}
-            className={`rounded px-2 py-1 text-[11px] transition ${
+            className={`rounded-sm px-2 py-1 text-[11px] transition ${
               tipo === t
-                ? 'bg-white/15 font-medium text-white'
-                : 'bg-white/5 text-slate-400 hover:text-white'
+                ? 'bg-void-soft font-medium text-ink shadow-xs'
+                : 'bg-surface-alt text-ink-muted hover:text-ink'
             }`}
           >
             {ETIQUETA_TIPO[t]}
@@ -57,12 +57,12 @@ export function FormularioIntento({ inicial, onGuardar, onCancelar }: Props) {
       </div>
 
       {tipo === 'retiro' && (
-        <label className="flex items-center gap-2 text-[11px] text-slate-300">
+        <label className="flex items-center gap-2 text-[11px] text-ink">
           <input
             type="checkbox"
             checked={desincorporado}
             onChange={(e) => setDesincorporado(e.target.checked)}
-            className="size-3.5 accent-sky-500"
+            className="size-3.5 accent-accent"
           />
           Con desincorporación del semestre
         </label>
@@ -72,28 +72,28 @@ export function FormularioIntento({ inicial, onGuardar, onCancelar }: Props) {
         <div className="flex flex-col gap-1.5">
           <SelectorNota valor={nota} onCambiar={setNota} />
           {tipo === 'retiro' && nota === null && (
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-ink-faint">
               Sin nota, el retiro no aporta nada al índice.
             </p>
           )}
         </div>
       )}
 
-      <p className="text-[10px] leading-relaxed text-slate-500">{consecuencia(previo)}</p>
+      <p className="text-[10px] leading-relaxed text-ink-muted">{consecuencia(previo)}</p>
 
       <div className="flex gap-2">
         <button
           type="button"
           disabled={falta}
           onClick={() => onGuardar(previo)}
-          className="rounded bg-sky-500/90 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-500"
+          className="rounded-sm bg-accent px-3 py-1 text-[11px] font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-alt disabled:text-ink-faint"
         >
           {inicial ? 'Guardar' : 'Añadir'}
         </button>
         <button
           type="button"
           onClick={onCancelar}
-          className="rounded px-3 py-1 text-[11px] text-slate-400 transition hover:text-white"
+          className="rounded-sm px-3 py-1 text-[11px] text-ink-muted transition hover:text-ink"
         >
           Cancelar
         </button>
