@@ -459,7 +459,7 @@ export function GrafoObsidian({
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
-      const dpr = window.devicePixelRatio || 1
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const wPx = Math.round(tamano.ancho * dpr)
       const hPx = Math.round(tamano.alto * dpr)
       if (canvas.width !== wPx || canvas.height !== hPx) {
@@ -483,7 +483,6 @@ export function GrafoObsidian({
       const colorSuperficieBaja = esOscuro ? '#13161c' : '#efeae0'
       const colorBorde = esOscuro ? '#2d333f' : '#d4cec2'
       const colorBisel = esOscuro ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.9)'
-      const colorSombra = esOscuro ? 'rgba(0, 0, 0, 0.6)' : 'rgba(15, 23, 42, 0.16)'
       const colorSombraFuerte = esOscuro ? 'rgba(0, 0, 0, 0.78)' : 'rgba(15, 23, 42, 0.26)'
       const colorTexto = esOscuro ? '#eceef2' : '#181a1f'
       const colorTextoSuave = esOscuro ? '#9ca3af' : '#525866'
@@ -614,8 +613,6 @@ export function GrafoObsidian({
               const u = (ahora * 0.00055 + p * 0.5 + (li % 5) * 0.13) % 1
               const pt = puntoBezier(s.x, s.y, cx, cy, t.x, t.y, u)
               ctx.save()
-              ctx.shadowColor = color
-              ctx.shadowBlur = 8
               ctx.globalAlpha = Math.sin(u * Math.PI) * 0.95
               ctx.fillStyle = esOscuro ? '#ffffff' : color
               ctx.beginPath()
@@ -657,11 +654,11 @@ export function GrafoObsidian({
 
           ctx.save()
           ctx.globalAlpha = atenuado ? 0.15 : 1
-          if (!atenuado) {
-            ctx.shadowColor = activo ? colorSombraFuerte : colorSombra
-            ctx.shadowBlur = activo ? 18 : 10
+          if (activo && !atenuado) {
+            ctx.shadowColor = colorSombraFuerte
+            ctx.shadowBlur = 16
             ctx.shadowOffsetX = 1
-            ctx.shadowOffsetY = activo ? 6 : 3
+            ctx.shadowOffsetY = 5
           }
 
           const cardGrad = ctx.createLinearGradient(xCard, yCard, xCard, yCard + hCard)
@@ -711,11 +708,11 @@ export function GrafoObsidian({
 
         ctx.save()
         ctx.globalAlpha = alpha
-        if (!atenuado) {
-          ctx.shadowColor = elevado ? colorSombraFuerte : colorSombra
-          ctx.shadowBlur = elevado ? 14 : 7
+        if (elevado) {
+          ctx.shadowColor = colorSombraFuerte
+          ctx.shadowBlur = 12
           ctx.shadowOffsetX = 1
-          ctx.shadowOffsetY = elevado ? 5 : 2.5
+          ctx.shadowOffsetY = 4
         }
 
         const radGrad = ctx.createRadialGradient(

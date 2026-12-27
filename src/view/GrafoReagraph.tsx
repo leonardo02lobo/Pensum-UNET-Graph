@@ -40,6 +40,12 @@ interface Props {
   readonly modo3D?: boolean
 }
 
+const LAYOUT_OVERRIDES = {
+  nodeStrength: -480,
+  linkDistance: 88,
+  centerInertia: 0.7,
+} as const
+
 /**
  * Visualización del pensum impulsada por `reagraph` (WebGL 2D / 3D).
  */
@@ -75,14 +81,33 @@ export function GrafoReagraph({
   const hayFiltro =
     sectorFiltrado !== null || semestreFiltrado !== null || estadoFiltrado !== null
 
-  const { nodes, edges } = useMemo(() => {
+  const edges = useMemo<GraphEdge[]>(
+    () => [
+      ...aristasDe(grafo).map((a) => ({
+        id: claveArista(a.desde, a.hasta),
+        source: a.desde,
+        target: a.hasta,
+        size: a.tipo === 'cruce-sector' ? 1.5 : 1,
+      })),
+      ...grafo.correquisitos.map((c) => ({
+        id: `correq:${c.a}->${c.b}`,
+        source: c.a,
+        target: c.b,
+        size: 1,
+        dashed: true,
+      })),
+    ],
+    [grafo],
+  )
+
+  const nodes = useMemo<GraphNode[]>(() => {
     const esOscuro = tema === 'dark'
     const acento = esOscuro ? '#7aa2c9' : '#2b5b84'
     const neutro = esOscuro ? '#4f4c46' : '#c2bdb2'
     const completada = esOscuro ? '#b5b0a5' : '#4a4742'
     const compuerta = esOscuro ? '#3a3833' : '#d6d1c6'
 
-    const listaNodos: GraphNode[] = grafo.pensum.materias.map((m) => {
+    return grafo.pensum.materias.map((m) => {
       const estado = estados.get(m.id)
       const disponible = progresoActivo && estado === 'disponible'
       const aprobada = progresoActivo && estado === 'aprobada'
@@ -105,24 +130,6 @@ export function GrafoReagraph({
         },
       }
     })
-
-    const listaAristas: GraphEdge[] = [
-      ...aristasDe(grafo).map((a) => ({
-        id: claveArista(a.desde, a.hasta),
-        source: a.desde,
-        target: a.hasta,
-        size: a.tipo === 'cruce-sector' ? 1.5 : 1,
-      })),
-      ...grafo.correquisitos.map((c) => ({
-        id: `correq:${c.a}->${c.b}`,
-        source: c.a,
-        target: c.b,
-        size: 1,
-        dashed: true,
-      })),
-    ]
-
-    return { nodes: listaNodos, edges: listaAristas }
   }, [grafo, tema, estados, progresoActivo, hayFiltro, estaFiltrada])
 
   const selections = useMemo(
@@ -177,16 +184,12 @@ export function GrafoReagraph({
       node: {
         ...base.node,
         activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-        inactiveOpacity: resaltado !== null || hayFiltro ? 0.28 : 1,
+        inactiveOpacity: 0.28,
         label: {
           ...base.node.label,
           color: esOscuro ? '#f3f1eb' : '#1a1917',
           stroke: tokens.void,
           activeColor: esOscuro ? '#ffffff' : '#0f172a',
-          backgroundColor: tokens.void,
-          backgroundOpacity: 0.78,
-          padding: 2,
-          radius: 3,
         },
       },
       ring: {
@@ -198,7 +201,7 @@ export function GrafoReagraph({
         ...base.edge,
         fill: tokens.edgeCross,
         activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-        opacity: resaltado !== null || hayFiltro ? 0.25 : 0.45,
+        opacity: 0.4,
         selectedOpacity: 0.95,
         inactiveOpacity: 0.08,
       },
@@ -221,7 +224,7 @@ export function GrafoReagraph({
           }
         : undefined,
     }
-  }, [tema, tokens, resaltado, hayFiltro])
+  }, [tema, tokens])
 
   useEffect(() => {
     if (!orden || !graphRef.current) return
@@ -272,14 +275,10 @@ export function GrafoReagraph({
         theme={theme}
         layoutType={modo3D ? 'forceDirected3d' : 'forceDirected2d'}
         cameraMode={modo3D ? 'rotate' : 'pan'}
-        layoutOverrides={{
-          nodeStrength: -480,
-          linkDistance: 88,
-          centerInertia: 0.7,
-        }}
-        sizingType="centrality"
+        layoutOverrides={LAYOUT_OVERRIDES}
+        sizingType="default"
         labelType="auto"
-        edgeInterpolation="curved"
+        edgeInterpolation={modo3D ? 'curved' : 'linear'}
         edgeArrowPosition="end"
         animated={!movimientoReducido}
         draggable
