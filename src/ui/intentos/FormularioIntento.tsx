@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import {
+  NOTA_APROBATORIA,
+  NOTA_MINIMA,
   admiteNota,
   requiereNota,
   type Intento,
@@ -20,14 +22,65 @@ import { SelectorNota } from './SelectorNota'
 
 interface Props {
   readonly inicial: Intento | null
+  readonly soloBinario?: boolean
   readonly onGuardar: (i: Intento) => void
   readonly onCancelar: () => void
 }
 
-export function FormularioIntento({ inicial, onGuardar, onCancelar }: Props) {
+export function FormularioIntento({
+  inicial,
+  soloBinario = false,
+  onGuardar,
+  onCancelar,
+}: Props) {
   const [tipo, setTipo] = useState<TipoIntento>(inicial?.tipo ?? 'regular')
   const [nota, setNota] = useState<number | null>(inicial?.nota ?? null)
   const [desincorporado, setDesincorporado] = useState(inicial?.desincorporado ?? false)
+
+  if (soloBinario) {
+    const esAprobado = nota !== null && nota >= NOTA_APROBATORIA
+    const esReprobado = nota !== null && nota < NOTA_APROBATORIA
+    return (
+      <div className="flex flex-col gap-3 rounded-md border border-hairline bg-surface-alt/40 p-3">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-pressed={esAprobado}
+            onClick={() => onGuardar({ tipo: 'regular', nota: NOTA_APROBATORIA })}
+            className={`flex-1 rounded-sm border px-3 py-1.5 text-[11px] font-medium transition ${
+              esAprobado
+                ? 'border-emerald-600/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'border-hairline bg-void-soft text-ink hover:bg-surface-alt'
+            }`}
+          >
+            Aprobado
+          </button>
+          <button
+            type="button"
+            aria-pressed={esReprobado}
+            onClick={() => onGuardar({ tipo: 'regular', nota: NOTA_MINIMA })}
+            className={`flex-1 rounded-sm border px-3 py-1.5 text-[11px] font-medium transition ${
+              esReprobado
+                ? 'border-rose-600/40 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                : 'border-hairline bg-void-soft text-ink hover:bg-surface-alt'
+            }`}
+          >
+            Reprobado
+          </button>
+        </div>
+        <p className="text-[10px] leading-relaxed text-ink-muted">
+          Servicio Comunitario: solo se registra como Aprobado o Reprobado (no afecta el índice).
+        </p>
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="self-start rounded-sm px-2 py-1 text-[11px] text-ink-muted transition hover:text-ink"
+        >
+          Cancelar
+        </button>
+      </div>
+    )
+  }
 
   const notaAplica = admiteNota(tipo)
   const falta = requiereNota(tipo) && nota === null

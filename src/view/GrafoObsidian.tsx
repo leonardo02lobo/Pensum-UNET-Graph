@@ -21,6 +21,7 @@ import { formatearUmbral, type Materia, type Sector } from '../data/types'
 import { aristas as aristasDe, type PensumGraph } from '../model/graph'
 import { claveArista, rolEnCono, type Resaltado } from '../model/resaltado'
 import type { EstadoMateria } from '../progreso/estados'
+import { etapaDeportiva, maxDeportivaVisible } from '../progreso/restricciones'
 import type { FranjaPanel } from '../ui/panel'
 import type { Tema } from '../ui/useTema'
 import { esArrastre } from './gesto'
@@ -227,23 +228,33 @@ export function GrafoObsidian({
   } | null>(null)
   const centradoInicial = useRef(false)
 
-  // Construye nodos y enlaces una sola vez por dataset.
+  const maxDeportiva = useMemo(() => maxDeportivaVisible(estados), [estados])
+
+  // Construye nodos y enlaces según el dataset y las etapas deportivas visibles.
   const { nodos, enlaces, mapaNodos } = useMemo(() => {
-    const aristas = aristasDe(grafo)
+    const visibles = grafo.pensum.materias.filter((m) => {
+      const et = etapaDeportiva(m.id)
+      return et === null || et <= maxDeportiva
+    })
+    const idsVisibles = new Set(visibles.map((m) => m.id))
+    const aristas = aristasDe(grafo).filter(
+      (a) => idsVisibles.has(a.desde) && idsVisibles.has(a.hasta),
+    )
     const grado = new Map<string, number>()
-    for (const m of grafo.pensum.materias) grado.set(m.id, 0)
+    for (const m of visibles) grado.set(m.id, 0)
     for (const a of aristas) {
       grado.set(a.desde, (grado.get(a.desde) ?? 0) + 1)
       grado.set(a.hasta, (grado.get(a.hasta) ?? 0) + 1)
     }
     for (const c of grafo.correquisitos) {
+      if (!idsVisibles.has(c.a) || !idsVisibles.has(c.b)) continue
       grado.set(c.a, (grado.get(c.a) ?? 0) + 1)
       grado.set(c.b, (grado.get(c.b) ?? 0) + 1)
     }
 
     // Semilla en espiral áurea para convergencia determinista y limpia.
     const anguloAureo = Math.PI * (3 - Math.sqrt(5))
-    const listaNodos: NodoSim[] = grafo.pensum.materias.map((m, i) => {
+    const listaNodos: NodoSim[] = visibles.map((m, i) => {
       const r = 18 * Math.sqrt(i + 1)
       const th = i * anguloAureo
       const g = grado.get(m.id) ?? 0
@@ -265,17 +276,19 @@ export function GrafoObsidian({
         hastaId: a.hasta,
         tipo: a.tipo,
       })),
-      ...grafo.correquisitos.map((c) => ({
-        source: c.a,
-        target: c.b,
-        desdeId: c.a,
-        hastaId: c.b,
-        tipo: 'correquisito' as const,
-      })),
+      ...grafo.correquisitos
+        .filter((c) => idsVisibles.has(c.a) && idsVisibles.has(c.b))
+        .map((c) => ({
+          source: c.a,
+          target: c.b,
+          desdeId: c.a,
+          hastaId: c.b,
+          tipo: 'correquisito' as const,
+        })),
     ]
 
     return { nodos: listaNodos, enlaces: listaEnlaces, mapaNodos: mapa }
-  }, [grafo])
+  }, [grafo, maxDeportiva])
 
   const simRef = useRef<Simulation<NodoSim, EnlaceSim> | null>(null)
   const necesitaDibujo = useRef(true)

@@ -1,4 +1,5 @@
 import { UC_TOTALES, gateEnUC, type Materia } from '../data/types'
+import { esServicioComunitario } from './restricciones'
 import {
   intentosDe,
   otorgaCreditos,
@@ -91,6 +92,7 @@ export function detalleIndice(
   let materiasComputadas = 0
 
   for (const [id, materia] of materias) {
+    if (esServicioComunitario(id)) continue
     const nota = notaEfectiva(intentosDe(historial, id))
     if (nota === null) continue
     materiasComputadas += 1

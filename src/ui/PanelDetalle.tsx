@@ -7,6 +7,7 @@ import {
 } from '../model/graph'
 import { evaluarCompuerta } from '../progreso/indice'
 import { NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
+import { esServicioComunitario } from '../progreso/restricciones'
 import type { Intento } from '../progreso/tipos'
 import { NOMBRE_SECTOR, colorDeSector, leerTokens } from '../view/tokens'
 import { EditorIntentos } from './EditorIntentos'
@@ -209,6 +210,7 @@ export function PanelDetalle({
 
         <EditorIntentos
           intentos={intentos}
+          soloBinario={esServicioComunitario(materia.id)}
           onCambiar={(i) => onRegistrar(materia.id, i)}
         />
 

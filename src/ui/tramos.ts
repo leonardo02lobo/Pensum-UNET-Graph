@@ -24,12 +24,12 @@
  *
  * ── ANCHO_MINIMO_GRAFO ────────────────────────────────────────────────────
  *
- * Por debajo, el panel abierto tapa más de la mitad de la escena y los diez
- * anillos concéntricos dejan de distinguirse: el grafo deja de contar una
- * historia. No se degrada, se ofrece la lista en su lugar (design.md, D4).
+ * El grafo solo está habilitado en pantallas de escritorio (desktop >= 1024px).
+ * En móviles y tablets de baja resolución la vista de grafo se deshabilita y
+ * se ofrece la lista en su lugar.
  */
 
-export const ANCHO_MINIMO_GRAFO = 900
+export const ANCHO_MINIMO_GRAFO = 1024
 export const ANCHO_DOS_COLUMNAS = 1160
 
 export type Tramo = 'estrecho' | 'compacto' | 'amplio'

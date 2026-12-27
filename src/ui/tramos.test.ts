@@ -20,7 +20,6 @@ describe('tramoDe', () => {
     // Medido: a 1000 la leyenda termina en 320 y Semestres empieza en 301.
     expect(tramoDe(1039)).toBe('compacto')
     expect(tramoDe(1100)).toBe('compacto')
-    expect(tramoDe(1000)).toBe('compacto')
     expect(tramoDe(ANCHO_MINIMO_GRAFO)).toBe('compacto')
   })
 
@@ -31,8 +30,8 @@ describe('tramoDe', () => {
   })
 
   it('los umbrales son fronteras cerradas por abajo', () => {
-    expect(tramoDe(899)).toBe('estrecho')
-    expect(tramoDe(900)).toBe('compacto')
+    expect(tramoDe(1023)).toBe('estrecho')
+    expect(tramoDe(1024)).toBe('compacto')
     expect(tramoDe(1159)).toBe('compacto')
     expect(tramoDe(1160)).toBe('amplio')
   })
@@ -49,19 +48,19 @@ describe('tramoDe', () => {
 describe('la disposición se deriva del tramo', () => {
   it('solo el tramo amplio conserva la disposición actual', () => {
     expect(esAmplio(tramoDe(1440))).toBe(true)
-    expect(esAmplio(tramoDe(1000))).toBe(false)
+    expect(esAmplio(tramoDe(1050))).toBe(false)
     expect(esAmplio(tramoDe(375))).toBe(false)
   })
 
   it('el panel es lateral solo donde caben dos columnas', () => {
     expect(formaDelPanel(tramoDe(1440))).toBe('lateral')
-    expect(formaDelPanel(tramoDe(1000))).toBe('hoja')
+    expect(formaDelPanel(tramoDe(1050))).toBe('hoja')
     expect(formaDelPanel(tramoDe(375))).toBe('hoja')
   })
 
   it('las islas se colapsan fuera del tramo amplio', () => {
     expect(debeColapsar(tramoDe(1440))).toBe(false)
-    expect(debeColapsar(tramoDe(1000))).toBe(true)
+    expect(debeColapsar(tramoDe(1050))).toBe(true)
   })
 })
 

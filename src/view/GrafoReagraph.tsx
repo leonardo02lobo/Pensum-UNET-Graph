@@ -12,6 +12,7 @@ import { formatearUmbral, type Materia, type Sector } from '../data/types'
 import { aristas as aristasDe, type PensumGraph } from '../model/graph'
 import { claveArista, type Resaltado } from '../model/resaltado'
 import type { EstadoMateria } from '../progreso/estados'
+import { etapaDeportiva, maxDeportivaVisible } from '../progreso/restricciones'
 import type { Tema } from '../ui/useTema'
 import { leerTokens } from './tokens'
 
@@ -81,23 +82,38 @@ export function GrafoReagraph({
   const hayFiltro =
     sectorFiltrado !== null || semestreFiltrado !== null || estadoFiltrado !== null
 
+  const maxDeportiva = useMemo(() => maxDeportivaVisible(estados), [estados])
+
+  const idsVisibles = useMemo(() => {
+    const s = new Set<string>()
+    for (const m of grafo.pensum.materias) {
+      const et = etapaDeportiva(m.id)
+      if (et === null || et <= maxDeportiva) s.add(m.id)
+    }
+    return s
+  }, [grafo, maxDeportiva])
+
   const edges = useMemo<GraphEdge[]>(
     () => [
-      ...aristasDe(grafo).map((a) => ({
-        id: claveArista(a.desde, a.hasta),
-        source: a.desde,
-        target: a.hasta,
-        size: a.tipo === 'cruce-sector' ? 1.5 : 1,
-      })),
-      ...grafo.correquisitos.map((c) => ({
-        id: `correq:${c.a}->${c.b}`,
-        source: c.a,
-        target: c.b,
-        size: 1,
-        dashed: true,
-      })),
+      ...aristasDe(grafo)
+        .filter((a) => idsVisibles.has(a.desde) && idsVisibles.has(a.hasta))
+        .map((a) => ({
+          id: claveArista(a.desde, a.hasta),
+          source: a.desde,
+          target: a.hasta,
+          size: a.tipo === 'cruce-sector' ? 1.5 : 1,
+        })),
+      ...grafo.correquisitos
+        .filter((c) => idsVisibles.has(c.a) && idsVisibles.has(c.b))
+        .map((c) => ({
+          id: `correq:${c.a}->${c.b}`,
+          source: c.a,
+          target: c.b,
+          size: 1,
+          dashed: true,
+        })),
     ],
-    [grafo],
+    [grafo, idsVisibles],
   )
 
   const nodes = useMemo<GraphNode[]>(() => {
@@ -107,7 +123,9 @@ export function GrafoReagraph({
     const completada = esOscuro ? '#b5b0a5' : '#4a4742'
     const compuerta = esOscuro ? '#3a3833' : '#d6d1c6'
 
-    return grafo.pensum.materias.map((m) => {
+    return grafo.pensum.materias
+      .filter((m) => idsVisibles.has(m.id))
+      .map((m) => {
       const estado = estados.get(m.id)
       const disponible = progresoActivo && estado === 'disponible'
       const aprobada = progresoActivo && estado === 'aprobada'
