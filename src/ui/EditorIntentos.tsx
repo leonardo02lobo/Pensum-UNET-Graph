@@ -13,10 +13,11 @@ import { FormularioIntento } from './intentos/FormularioIntento'
 
 interface Props {
   readonly intentos: readonly Intento[]
+  readonly soloBinario?: boolean
   readonly onCambiar: (intentos: readonly Intento[]) => void
 }
 
-export function EditorIntentos({ intentos, onCambiar }: Props) {
+export function EditorIntentos({ intentos, soloBinario = false, onCambiar }: Props) {
   const [editando, setEditando] = useState<number | 'nuevo' | null>(null)
   const efectiva = notaEfectiva(intentos)
 
@@ -33,7 +34,7 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
         <h3 className="text-[11px] font-medium text-ink-muted">
           Mi historial
         </h3>
-        {efectiva !== null && (
+        {!soloBinario && efectiva !== null && (
           <span className="text-[11px] text-ink-muted">
             nota efectiva{' '}
             <strong className="font-mono text-ink tabular-nums">{formatearNota(efectiva)}</strong>
@@ -51,6 +52,7 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
             <li key={k}>
               <FormularioIntento
                 inicial={i}
+                soloBinario={soloBinario}
                 onGuardar={guardar}
                 onCancelar={() => setEditando(null)}
               />
@@ -61,27 +63,41 @@ export function EditorIntentos({ intentos, onCambiar }: Props) {
               className="flex items-center gap-2 rounded-sm border border-hairline bg-surface-alt/40 px-2 py-1.5"
             >
               <span className="font-mono text-[10px] tabular-nums text-ink-faint">{k + 1}</span>
-              <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
-              {i.tipo === 'retiro' && (
-                <span className="text-[10px] text-ink-muted">
-                  {i.desincorporado ? 'con desinc.' : 'sin desinc.'}
-                </span>
-              )}
-              {i.nota !== null && (
+              {soloBinario ? (
                 <span
-                  className={`rounded-sm px-1.5 font-mono text-[11px] font-semibold tabular-nums ${
-                    i.nota >= NOTA_APROBATORIA
+                  className={`rounded-sm px-1.5 text-[11px] font-medium ${
+                    i.nota !== null && i.nota >= NOTA_APROBATORIA
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                   }`}
                 >
-                  {i.nota}
+                  {i.nota !== null && i.nota >= NOTA_APROBATORIA ? 'Aprobado' : 'Reprobado'}
                 </span>
-              )}
-              {!pesaEnIndice(i) && (
-                <span className="text-[10px] text-ink-faint" title="No entra al índice">
-                  fuera del índice
-                </span>
+              ) : (
+                <>
+                  <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
+                  {i.tipo === 'retiro' && (
+                    <span className="text-[10px] text-ink-muted">
+                      {i.desincorporado ? 'con desinc.' : 'sin desinc.'}
+                    </span>
+                  )}
+                  {i.nota !== null && (
+                    <span
+                      className={`rounded-sm px-1.5 font-mono text-[11px] font-semibold tabular-nums ${
+                        i.nota >= NOTA_APROBATORIA
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {i.nota}
+                    </span>
+                  )}
+                  {!pesaEnIndice(i) && (
+                    <span className="text-[10px] text-ink-faint" title="No entra al índice">
+                      fuera del índice
+                    </span>
+                  )}
+                </>
               )}
               <button
                 type="button"

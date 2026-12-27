@@ -4,7 +4,13 @@ import type { PensumGraph } from '../model/graph'
 import type { Resumen } from '../progreso/indice'
 import { notaEfectiva } from '../progreso/indice'
 import { NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
-import type { Historial, Intento } from '../progreso/tipos'
+import { esMateriaVisible, esServicioComunitario } from '../progreso/restricciones'
+import {
+  NOTA_APROBATORIA,
+  NOTA_MINIMA,
+  type Historial,
+  type Intento,
+} from '../progreso/tipos'
 import { colorDeSector, leerTokens } from '../view/tokens'
 import { ETIQUETA_TIPO, formatearNota } from './intentos/consecuencia'
 import { FormularioIntento } from './intentos/FormularioIntento'
@@ -34,7 +40,7 @@ interface Props {
   readonly estadoFiltrado: EstadoMateria | null
   readonly onFiltrarEstado: (e: EstadoMateria | null) => void
   readonly onRegistrar: (id: string, intentos: readonly Intento[]) => void
-  readonly onVerEnGrafo: (id: string) => void
+  readonly onVerEnGrafo?: (id: string) => void
   readonly onCalcular: (id: string) => void
   readonly aviso?: string | null
   readonly onVerGrafoIgual?: () => void
@@ -78,6 +84,7 @@ export function Plan({
     return semestres
       .map(([s, ids]) => {
         const filtrados = ids.filter((id) => {
+          if (!esMateriaVisible(id, estados)) return false
           if (estadoFiltrado !== null && estados.get(id) !== estadoFiltrado) return false
           if (q === '') return true
           const mat = grafo.materias.get(id)!
@@ -265,7 +272,7 @@ interface GrupoProps {
   desplegada: string | null
   onDesplegar: (id: string | null) => void
   onRegistrar: (id: string, intentos: readonly Intento[]) => void
-  onVerEnGrafo: (id: string) => void
+  onVerEnGrafo?: (id: string) => void
   onCalcular: (id: string) => void
 }
 
@@ -321,6 +328,7 @@ function FilaMateria({
   const estado = estados.get(id)!
   const intentos = historial[id] ?? []
   const efectiva = notaEfectiva(intentos)
+  const soloBinario = esServicioComunitario(id)
   const abierta = desplegada === id
   const color = materia.gate !== null ? tokens.gate : colorDeSector(tokens, materia.sector)
 
@@ -364,20 +372,26 @@ function FilaMateria({
             ? 'Cerrar'
             : intentos.length === 0
               ? 'Calificar'
-              : efectiva !== null
-                ? `${formatearNota(efectiva)}${intentos.length > 1 ? ` (${intentos.length})` : ''}`
-                : `${intentos.length} int.`}
+              : soloBinario
+                ? estado === 'aprobada'
+                  ? 'Aprobado'
+                  : 'Reprobado'
+                : efectiva !== null
+                  ? `${formatearNota(efectiva)}${intentos.length > 1 ? ` (${intentos.length})` : ''}`
+                  : `${intentos.length} int.`}
         </button>
 
         <span className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => onVerEnGrafo(id)}
-            title="Ver en el grafo"
-            className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
-          >
-            Grafo
-          </button>
+          {onVerEnGrafo && (
+            <button
+              type="button"
+              onClick={() => onVerEnGrafo(id)}
+              title="Ver en el grafo"
+              className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
+            >
+              Grafo
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onCalcular(id)}
@@ -394,6 +408,7 @@ function FilaMateria({
           <EditorEnFila
             nombre={materia.nombre}
             intentos={intentos}
+            soloBinario={soloBinario}
             onCambiar={(i) => onRegistrar(id, i)}
             onCerrar={() => onDesplegar(null)}
           />
@@ -406,11 +421,13 @@ function FilaMateria({
 function EditorEnFila({
   nombre,
   intentos,
+  soloBinario = false,
   onCambiar,
   onCerrar,
 }: {
   nombre: string
   intentos: readonly Intento[]
+  soloBinario?: boolean
   onCambiar: (i: readonly Intento[]) => void
   onCerrar: () => void
 }) {
@@ -426,6 +443,30 @@ function EditorEnFila({
   return (
     <div className="flex flex-col gap-2">
       {intentos.length === 0 && editando === null && (
+        soloBinario ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onCambiar([{ tipo: 'regular', nota: NOTA_APROBATORIA }])
+                onCerrar()
+              }}
+              className="rounded-sm border border-emerald-600/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+            >
+              Aprobado
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onCambiar([{ tipo: 'regular', nota: NOTA_MINIMA }])
+                onCerrar()
+              }}
+              className="rounded-sm border border-rose-600/30 bg-rose-500/10 px-3 py-1 text-[11px] font-medium text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              Reprobado
+            </button>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-2">
           <SelectorNota
             valor={null}
@@ -453,6 +494,7 @@ function EditorEnFila({
             + Retiro / otro tipo
           </button>
         </div>
+        )
       )}
 
       {intentos.length > 0 && (
@@ -462,6 +504,7 @@ function EditorEnFila({
               <li key={k}>
                 <FormularioIntento
                   inicial={i}
+                  soloBinario={soloBinario}
                   onGuardar={guardar}
                   onCancelar={() => setEditando(null)}
                 />
@@ -472,11 +515,25 @@ function EditorEnFila({
                 className="flex items-center gap-2 rounded-sm border border-hairline bg-void-soft px-2.5 py-1.5"
               >
                 <span className="font-mono text-[10px] text-ink-faint tabular-nums">{k + 1}</span>
-                <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
-                {i.nota !== null && (
-                  <span className="font-mono text-[12px] font-semibold text-ink tabular-nums">
-                    {i.nota}
+                {soloBinario ? (
+                  <span
+                    className={`rounded-sm px-1.5 text-[11px] font-medium ${
+                      i.nota !== null && i.nota >= NOTA_APROBATORIA
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {i.nota !== null && i.nota >= NOTA_APROBATORIA ? 'Aprobado' : 'Reprobado'}
                   </span>
+                ) : (
+                  <>
+                    <span className="text-[12px] text-ink">{ETIQUETA_TIPO[i.tipo]}</span>
+                    {i.nota !== null && (
+                      <span className="font-mono text-[12px] font-semibold text-ink tabular-nums">
+                        {i.nota}
+                      </span>
+                    )}
+                  </>
                 )}
                 <button
                   type="button"
@@ -502,6 +559,7 @@ function EditorEnFila({
       {editando === 'nuevo' ? (
         <FormularioIntento
           inicial={null}
+          soloBinario={soloBinario}
           onGuardar={guardar}
           onCancelar={() => setEditando(null)}
         />

@@ -1,4 +1,8 @@
+import { useCallback } from 'react'
+import type { Materia } from '../data/types'
 import type { PensumGraph } from '../model/graph'
+import type { EstadoMateria } from '../progreso/estados'
+import { esMateriaVisible } from '../progreso/restricciones'
 import { colorDeSector, leerTokens } from '../view/tokens'
 import { propsDelCampo, useComboMaterias } from './useComboMaterias'
 
@@ -17,14 +21,19 @@ import { propsDelCampo, useComboMaterias } from './useComboMaterias'
 
 interface Props {
   readonly grafo: PensumGraph
+  readonly estados?: ReadonlyMap<string, EstadoMateria>
   readonly onElegir: (id: string) => void
   /** El atajo de teclado enfoca el campo a través de esta referencia. */
   readonly campoRef?: React.RefObject<HTMLInputElement | null>
 }
 
-export function Buscador({ grafo, onElegir, campoRef }: Props) {
+export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
   const tokens = leerTokens()
-  const c = useComboMaterias(grafo, onElegir, campoRef)
+  const esVisible = useCallback(
+    (m: Materia) => !estados || esMateriaVisible(m.id, estados),
+    [estados],
+  )
+  const c = useComboMaterias(grafo, onElegir, campoRef, esVisible)
 
   return (
     <div className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)]">

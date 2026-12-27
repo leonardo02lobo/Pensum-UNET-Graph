@@ -136,15 +136,8 @@ export function App() {
   const colapsar = debeColapsar(tramo)
   const forma = formaDelPanel(tramo)
 
-  // Bajo el umbral el grafo no se ofrece por defecto, pero un fragmento que lo
-  // pide explícitamente es una intención y se respeta (design.md, D4).
-  const [insisteEnGrafo, setInsisteEnGrafo] = useState(false)
   const estrecho = ancho > 0 && ancho < ANCHO_MINIMO_GRAFO
-  // Solo `#/grafo` es una intención explícita. La ausencia de fragmento y `#/`
-  // son el destino por defecto, no una petición, y bajo el umbral el destino
-  // por defecto es la lista.
-  const grafoPedidoPorURL = useRef(window.location.hash === '#/grafo')
-  const puedeGrafo = !estrecho || insisteEnGrafo || grafoPedidoPorURL.current
+  const puedeGrafo = !estrecho
   const vista = !puedeGrafo && vistaPedida === 'grafo' ? 'plan' : vistaPedida
 
   // La caída a la lista se fija en el fragmento en vez de quedarse como una
@@ -359,8 +352,7 @@ export function App() {
         onAlternarTema={alternarTema}
         onIniciar={(v) => {
           setMostrarInicio(false)
-          if (v === 'grafo' && estrecho) setInsisteEnGrafo(true)
-          irAVista(v)
+          irAVista(v === 'grafo' && !puedeGrafo ? 'plan' : v)
         }}
       />
     )
@@ -377,20 +369,12 @@ export function App() {
           estadoFiltrado={estadoFiltrado}
           onFiltrarEstado={setEstadoFiltrado}
           onRegistrar={registrarIntentos}
-          onVerEnGrafo={verEnGrafo}
+          onVerEnGrafo={puedeGrafo ? verEnGrafo : undefined}
           onCalcular={calcularMateria}
           aviso={
             estrecho
-              ? 'El grafo necesita una pantalla más ancha. Mientras tanto, aquí está el pensum como lista.'
+              ? 'El grafo solo está habilitado en escritorio (≥ 1024 px). Mientras tanto, aquí está el pensum como lista.'
               : null
-          }
-          onVerGrafoIgual={
-            estrecho && !insisteEnGrafo
-              ? () => {
-                  setInsisteEnGrafo(true)
-                  irAVista('grafo')
-                }
-              : undefined
           }
         />
         <div className="absolute top-4 right-4">
@@ -504,7 +488,7 @@ export function App() {
               irAVista('plan')
             }}
           />
-          <Buscador grafo={grafo} onElegir={irA} campoRef={busquedaRef} />
+          <Buscador grafo={grafo} estados={estados} onElegir={irA} campoRef={busquedaRef} />
           <ChipsFiltro
             sector={sectorFiltrado}
             estado={estadoFiltrado}

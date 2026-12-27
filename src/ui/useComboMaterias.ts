@@ -34,6 +34,7 @@ export function useComboMaterias(
   grafo: PensumGraph,
   onElegir: (id: string) => void,
   campoExterno?: React.RefObject<HTMLInputElement | null>,
+  esVisible?: (m: Materia) => boolean,
 ): Combo {
   const [texto, setTexto] = useState('')
   const [activo, setActivo] = useState(0)
@@ -42,7 +43,10 @@ export function useComboMaterias(
   const campo = campoExterno ?? propio
   const idLista = useId()
 
-  const resultados = useMemo(() => buscar(grafo, texto).slice(0, 8), [grafo, texto])
+  const resultados = useMemo(() => {
+    const encontrados = buscar(grafo, texto)
+    return (esVisible ? encontrados.filter(esVisible) : encontrados).slice(0, 8)
+  }, [grafo, texto, esVisible])
   const abierta = texto.trim() !== '' && !cerrada
 
   // Al cambiar el texto vuelve a abrirse y el activo vuelve al principio: lo

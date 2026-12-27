@@ -8,3 +8,5 @@ dist
 
 # Capturas y volcados de Playwright MCP
 .playwright-mcp/
+.vercel
+.env*
