@@ -383,6 +383,8 @@ export function App() {
           onRegistrar={registrarIntentos}
           onVerEnGrafo={puedeGrafo ? verEnGrafo : undefined}
           onCalcular={calcularMateria}
+          onImportar={setHistorial}
+          sync={sync}
           aviso={
             estrecho
               ? 'El grafo solo está habilitado en escritorio (≥ 1024 px). Mientras tanto, aquí está el pensum como lista.'
