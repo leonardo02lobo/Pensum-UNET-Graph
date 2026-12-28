@@ -15,6 +15,8 @@ import { colorDeSector, leerTokens } from '../view/tokens'
 import { ETIQUETA_TIPO, formatearNota } from './intentos/consecuencia'
 import { FormularioIntento } from './intentos/FormularioIntento'
 import { SelectorNota } from './intentos/SelectorNota'
+import { Respaldo } from './Respaldo'
+import type { ControlSync } from './useSincronizacion'
 
 /**
  * El pensum como lista agrupada por semestre, simplificada para captura rápida.
@@ -42,6 +44,8 @@ interface Props {
   readonly onRegistrar: (id: string, intentos: readonly Intento[]) => void
   readonly onVerEnGrafo?: (id: string) => void
   readonly onCalcular: (id: string) => void
+  readonly onImportar?: (h: Historial) => void
+  readonly sync?: ControlSync
   readonly aviso?: string | null
   readonly onVerGrafoIgual?: () => void
 }
@@ -56,6 +60,8 @@ export function Plan({
   onRegistrar,
   onVerEnGrafo,
   onCalcular,
+  onImportar,
+  sync,
   aviso,
   onVerGrafoIgual,
 }: Props) {
@@ -63,6 +69,7 @@ export function Plan({
   const [busqueda, setBusqueda] = useState('')
   const [desplegada, setDesplegada] = useState<string | null>(null)
   const [colapsados, setColapsados] = useState<ReadonlySet<number>>(() => new Set())
+  const [respaldoAbierto, setRespaldoAbierto] = useState(false)
 
   const semestres = useMemo(() => {
     const m = new Map<number, string[]>()
@@ -150,6 +157,90 @@ export function Plan({
               </button>
             )}
           </div>
+        )}
+
+        {onImportar && (
+          <section
+            aria-label="Respaldo y sincronización"
+            className="rounded-2xl border border-hairline bg-void-soft px-3.5 py-2.5 shadow-card"
+          >
+            <button
+              type="button"
+              onClick={() => setRespaldoAbierto((v) => !v)}
+              aria-expanded={respaldoAbierto}
+              className="flex w-full items-center justify-between gap-2 text-left"
+            >
+              <span className="flex items-center gap-2 text-xs font-medium text-ink">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.6}
+                  className="size-4 shrink-0 text-ink-muted"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4.5 11.5a7 7 0 0 1 11.9-3.6M15.5 8.5a7 7 0 0 1-11.9 3.6"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.5 4.5v3.4h-3.4M3.5 15.5v-3.4h3.4"
+                  />
+                </svg>
+                Respaldo y sincronización
+              </span>
+              <span className="flex items-center gap-2">
+                {sync?.activo ? (
+                  <span
+                    className={`flex items-center gap-1.5 font-mono text-[10px] ${
+                      sync.estado === 'error'
+                        ? 'text-rose-700 dark:text-rose-300'
+                        : sync.estado === 'sincronizando'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
+                    <span
+                      className={`size-1.5 rounded-full ${
+                        sync.estado === 'error'
+                          ? 'bg-rose-500'
+                          : sync.estado === 'sincronizando'
+                            ? 'animate-pulse bg-amber-500'
+                            : 'bg-emerald-500'
+                      }`}
+                    />
+                    {sync.estado === 'sincronizando'
+                      ? 'sincronizando…'
+                      : sync.estado === 'error'
+                        ? 'sin conexión'
+                        : 'sincronizado'}
+                  </span>
+                ) : (
+                  <span className="font-mono text-[10px] text-ink-faint">Solo local</span>
+                )}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  className={`size-4 text-ink-faint transition-transform ${
+                    respaldoAbierto ? 'rotate-180' : ''
+                  }`}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m6 8 4 4 4-4" />
+                </svg>
+              </span>
+            </button>
+            {respaldoAbierto && (
+              <div className="mt-2.5 border-t border-hairline pt-2">
+                <Respaldo historial={historial} onImportar={onImportar} sync={sync} />
+              </div>
+            )}
+          </section>
         )}
 
         <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-void-soft p-3.5 shadow-card">
