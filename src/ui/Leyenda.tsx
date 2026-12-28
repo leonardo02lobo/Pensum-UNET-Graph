@@ -25,6 +25,8 @@ interface Props {
   /** Tope de alto en px, para no salirse de la ventana cuando el panel de
    *  detalle es hoja y empuja el cromo inferior hacia arriba. */
   readonly altoMaximo?: number
+  /** Abre el panel como popover hacia abajo sin expandir la barra superior. */
+  readonly desplegarAbajo?: boolean
 }
 
 type Pestana = 'sectores' | 'estados' | 'compuertas' | 'datos'
@@ -50,6 +52,7 @@ export function Leyenda({
   onIr,
   colapsadaPorDefecto = false,
   altoMaximo,
+  desplegarAbajo = false,
 }: Props) {
   const [abierta, setAbierta] = useState(!colapsadaPorDefecto)
   const [pestana, setPestana] = useState<Pestana>('sectores')
@@ -91,15 +94,19 @@ export function Leyenda({
       <button
         type="button"
         onClick={() => setAbierta(true)}
-        className="pointer-events-auto rounded-md border border-hairline bg-void-soft px-3 py-2 text-xs font-medium text-ink shadow-xs transition hover:bg-surface-alt"
+        className="pointer-events-auto rounded-full border border-hairline bg-void-soft px-3.5 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
       >
         Leyenda
       </button>
     )
   }
 
-  return (
-    <div className="pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-hairline bg-void-soft shadow-sm">
+  const panel = (
+    <div
+      className={`pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card ${
+        desplegarAbajo ? 'absolute top-full left-0 z-40 mt-2' : ''
+      }`}
+    >
       <div className="flex items-center border-b border-hairline">
         {(['sectores', 'estados', 'compuertas', 'datos'] as const).map((p) => (
           <button
@@ -292,6 +299,22 @@ export function Leyenda({
           </div>
         )}
       </div>
+    </div>
+  )
+
+  if (!desplegarAbajo) return panel
+
+  return (
+    <div className="pointer-events-auto relative">
+      <button
+        type="button"
+        onClick={() => setAbierta(false)}
+        aria-expanded="true"
+        className="rounded-full border border-accent bg-accent px-3.5 py-2 text-xs font-medium text-white shadow-card transition"
+      >
+        Leyenda ▾
+      </button>
+      {panel}
     </div>
   )
 }

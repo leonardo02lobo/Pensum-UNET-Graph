@@ -1,436 +1,507 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  GraphCanvas,
-  darkTheme,
-  lightTheme,
-  type GraphCanvasRef,
-  type GraphEdge,
-  type GraphNode,
-  type Theme,
-} from 'reagraph'
+  desbloqueaDirecto,
+  prelacionesDirectas,
+  type PensumGraph,
+} from '../model/graph'
+import { NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
+import type { Resumen, Umbral } from '../progreso/indice'
+import { esMateriaVisible } from '../progreso/restricciones'
+import { NOMBRE_SECTOR, colorDeSector, leerTokens } from '../view/tokens'
+import { Buscador } from './Buscador'
 import { SelectorTema } from './SelectorTema'
 import type { Tema } from './useTema'
 import type { Vista } from './useVista'
-import { leerTokens } from '../view/tokens'
 
 interface Props {
-  readonly totalMaterias: number
-  readonly totalUC: number
+  readonly grafo: PensumGraph
+  readonly resumen: Resumen
+  readonly estados: ReadonlyMap<string, EstadoMateria>
+  readonly inscribible: { readonly materias: number; readonly uc: number }
   readonly tema: Tema
   readonly onAlternarTema: () => void
   readonly onIniciar: (vista: Vista) => void
+  readonly onVerMateria: (id: string) => void
 }
 
-interface NodoDemo {
-  readonly id: string
-  readonly codigo: string
-  readonly uc: number
-  readonly nombre: string
-  readonly r: number
-  readonly sector: 'matematica' | 'programacion' | 'datos' | 'ciencias' | 'sistemas'
+const CLASE_ESTADO: Readonly<Record<EstadoMateria, string>> = {
+  aprobada: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  'en-curso': 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  disponible: 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
+  'bloqueada-prelacion': 'bg-surface-alt text-ink-muted',
+  'bloqueada-credito': 'bg-surface-alt text-ink-muted',
 }
 
-const NODOS_DEMO: readonly NodoDemo[] = [
-  { id: 'mat1', codigo: '0821101', uc: 4, nombre: 'Matemática I', r: 10, sector: 'matematica' },
-  { id: 'mat2', codigo: '0822201', uc: 4, nombre: 'Matemática II', r: 8, sector: 'matematica' },
-  { id: 'fis1', codigo: '0831201', uc: 4, nombre: 'Física I', r: 8, sector: 'ciencias' },
-  { id: 'prog1', codigo: '0412201', uc: 4, nombre: 'Programación I', r: 10, sector: 'programacion' },
-  { id: 'prog2', codigo: '0413301', uc: 4, nombre: 'Programación II', r: 8, sector: 'programacion' },
-  { id: 'bd1', codigo: '0425401', uc: 4, nombre: 'Base de Datos I', r: 7, sector: 'datos' },
-  { id: 'sis1', codigo: '0433301', uc: 3, nombre: 'Sistemas Digitales', r: 7, sector: 'sistemas' },
-  { id: 'mat3', codigo: '0823301', uc: 4, nombre: 'Matemática III', r: 7, sector: 'matematica' },
-  { id: 'fis2', codigo: '0832301', uc: 4, nombre: 'Física II', r: 7, sector: 'ciencias' },
-]
-
-const ARISTAS_DEMO: readonly (readonly [string, string])[] = [
-  ['mat1', 'mat2'],
-  ['mat1', 'fis1'],
-  ['mat1', 'prog1'],
-  ['mat2', 'mat3'],
-  ['fis1', 'fis2'],
-  ['prog1', 'prog2'],
-  ['prog1', 'sis1'],
-  ['prog2', 'bd1'],
-]
-
-function GrafoFondo({
-  paso,
-  tema,
-}: {
-  paso: number
-  tema: Tema
-}) {
-  const graphRef = useRef<GraphCanvasRef | null>(null)
-  const tokens = useMemo(() => leerTokens(), [tema])
-  const reducido =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  const { nodes, edges } = useMemo(() => {
-    const neutro = tema === 'dark' ? '#4f4c46' : '#c2bdb2'
-    const listaNodos: GraphNode[] = NODOS_DEMO.map((n) => ({
-      id: n.id,
-      label: n.nombre,
-      fill: neutro,
-      size: n.r,
-    }))
-    const listaAristas: GraphEdge[] = ARISTAS_DEMO.map(([a, b]) => ({
-      id: `${a}->${b}`,
-      source: a,
-      target: b,
-      size: 1.3,
-    }))
-    return { nodes: listaNodos, edges: listaAristas }
-  }, [tema])
-
-  const nodoFoco = paso === 1 ? 'mat1' : paso === 2 ? 'prog1' : null
-  const selections = useMemo(() => (nodoFoco ? [nodoFoco] : []), [nodoFoco])
-  const actives = useMemo(() => {
-    if (!nodoFoco) return []
-    const ids = new Set<string>([nodoFoco])
-    for (const [a, b] of ARISTAS_DEMO) {
-      if (a === nodoFoco || b === nodoFoco) {
-        ids.add(a)
-        ids.add(b)
-        ids.add(`${a}->${b}`)
-      }
-    }
-    return [...ids]
-  }, [nodoFoco])
-
-  const theme = useMemo<Theme>(() => {
-    const base = tema === 'dark' ? darkTheme : lightTheme
-    const esOscuro = tema === 'dark'
-    return {
-      ...base,
-      canvas: {
-        ...base.canvas,
-        background: tokens.void,
-      },
-      node: {
-        ...base.node,
-        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-        inactiveOpacity: nodoFoco ? 0.28 : 1,
-        label: {
-          ...base.node.label,
-          color: esOscuro ? '#f3f1eb' : '#1a1917',
-          stroke: tokens.void,
-          activeColor: esOscuro ? '#ffffff' : '#0f172a',
-          backgroundColor: tokens.void,
-          backgroundOpacity: 0.78,
-          padding: 2,
-          radius: 3,
-        },
-      },
-      ring: {
-        ...base.ring,
-        fill: esOscuro ? '#7aa2c9' : '#2b5b84',
-        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-      },
-      edge: {
-        ...base.edge,
-        fill: tokens.edgeCross,
-        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-        opacity: nodoFoco ? 0.25 : 0.48,
-        selectedOpacity: 0.95,
-        inactiveOpacity: 0.08,
-      },
-      arrow: {
-        ...base.arrow,
-        fill: tokens.edgeCross,
-        activeFill: esOscuro ? '#7aa2c9' : '#2b5b84',
-      },
-    }
-  }, [tema, tokens, nodoFoco])
-
-  useEffect(() => {
-    const ref = graphRef.current
-    if (!ref) return
-    if (nodoFoco) {
-      ref.centerGraph([nodoFoco], { animated: !reducido })
-    } else {
-      ref.fitNodesInView(undefined, { animated: !reducido })
-    }
-  }, [nodoFoco, reducido])
-
-  return (
-      <GraphCanvas
-        ref={graphRef}
-        nodes={nodes}
-        edges={edges}
-        theme={theme}
-        layoutType="forceDirected2d"
-        cameraMode="pan"
-        layoutOverrides={{
-          nodeStrength: -550,
-          linkDistance: 105,
-          centerInertia: 0.6,
-        }}
-        edgeInterpolation="curved"
-        edgeArrowPosition="end"
-        animated={!reducido}
-        selections={selections}
-        actives={actives}
-      />
-  )
+const ETIQUETA_UMBRAL: Readonly<Record<Umbral, string>> = {
+  'sin-indice': 'Sin cursar aún',
+  'pierde-inscripcion': 'Bajo mínimo de permanencia',
+  insuficiente: 'Bajo mínimo de grado',
+  apto: 'Apto para grado',
+  'cuadro-de-honor': 'Cuadro de honor',
 }
 
-/**
- * Inicio con scrollytelling sobre un grafo real de `reagraph`:
- * - Paso 0: Vista general del grafo detrás
- * - Paso 1: Enfoque en un nodo mostrando cómo registrar si se aprobó o no
- * - Paso 2: Viaje a otro nodo mostrando el uso de la calculadora
- * - Paso 3: Cierre con botón Iniciar para abrir el grafo
- */
+type FiltroRapido = 'todas' | 'disponible' | 'aprobada' | 'en-curso'
+
 export function Inicio({
-  totalMaterias,
-  totalUC,
+  grafo,
+  resumen,
+  estados,
+  inscribible,
   tema,
   onAlternarTema,
   onIniciar,
+  onVerMateria,
 }: Props) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const seccionRefs = useRef<(HTMLElement | null)[]>([])
-  const [paso, setPaso] = useState(0)
-  const [notaDemo, setNotaDemo] = useState<number | null>(7)
-  const [parcialDemo, setParcialDemo] = useState(5)
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const idx = Number((entry.target as HTMLElement).dataset.paso)
-            if (Number.isFinite(idx)) setPaso(idx)
-          }
-        }
-      },
-      { root: scrollRef.current, threshold: 0.55 },
-    )
-    for (const el of seccionRefs.current) {
-      if (el) obs.observe(el)
+  const tokens = useMemo(() => leerTokens(), [tema])
+  const [filtro, setFiltro] = useState<FiltroRapido>('todas')
+  const [semestreFiltro, setSemestreFiltro] = useState<number | null>(null)
+  const [seleccionadaId, setSeleccionadaId] = useState<string>(() => {
+    for (const m of grafo.materias.values()) {
+      if (estados.get(m.id) === 'disponible') return m.id
     }
-    return () => obs.disconnect()
-  }, [])
+    return grafo.materias.keys().next().value ?? ''
+  })
 
-  // Cálculo demo en vivo para el paso 2 (30% = 6, 35% = parcialDemo, 35% = pendiente)
-  const acumuladoDemo = 6 * 0.3 + parcialDemo * 0.35
-  const faltaDemo = Math.max(1, Math.min(9, Math.ceil(((4.5 - acumuladoDemo) / 0.35) * 10) / 10))
-  const yaAprobadaDemo = acumuladoDemo >= 4.5
+  const materiasFiltradas = useMemo(() => {
+    const lista = [...grafo.materias.values()].filter((m) => {
+      if (!esMateriaVisible(m.id, estados)) return false
+      if (filtro !== 'todas' && estados.get(m.id) !== filtro) return false
+      if (semestreFiltro !== null && m.semestre !== semestreFiltro) return false
+      return true
+    })
+    lista.sort((a, b) => a.semestre - b.semestre || a.nombre.localeCompare(b.nombre, 'es'))
+    return lista
+  }, [grafo, estados, filtro, semestreFiltro])
+
+  const seleccion = grafo.materias.get(seleccionadaId) ?? materiasFiltradas[0] ?? null
+  const prelaciones = seleccion ? prelacionesDirectas(grafo, seleccion.id) : []
+  const desbloquea = seleccion ? desbloqueaDirecto(grafo, seleccion.id) : []
+
+  const pct = Math.round(resumen.avance * 100)
+  const indiceTxt = resumen.indice === null ? '—' : resumen.indice.toFixed(2).replace('.', ',')
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-void text-ink">
-      {/* Grafo Reagraph fijo de fondo controlado por el scroll */}
-      <div className="pointer-events-none absolute inset-0">
-        <GrafoFondo paso={paso} tema={tema} />
-      </div>
-
-      {/* Barra superior fija */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-4 py-3">
-        <div className="pointer-events-auto rounded-md border border-hairline bg-void-soft/95 px-3 py-1.5 shadow-xs">
-          <span className="text-sm font-semibold tracking-tight text-ink">
-            Pensum UNET
-          </span>
-          <span className="hidden text-xs text-ink-muted sm:inline">
-            {' '}
-            · Ingeniería en Informática
-          </span>
-        </div>
-
-        <div className="pointer-events-auto flex items-center gap-2">
-          <SelectorTema tema={tema} onAlternar={onAlternarTema} />
-          <button
-            type="button"
-            onClick={() => onIniciar('grafo')}
-            className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white shadow-xs transition hover:opacity-90"
-          >
-            Saltar al grafo →
-          </button>
-        </div>
-      </header>
-
-      {/* Indicador lateral de pasos */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-4 z-20 hidden -translate-y-1/2 flex-col gap-2 sm:flex"
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <span
-            key={i}
-            className={`w-1 rounded-full transition-all duration-300 ${
-              paso === i ? 'h-6 bg-accent' : 'h-2 bg-hairline'
-            }`}
-          />
-        ))}
-      </div>
-
-      {/* Capas de scroll */}
-      <div
-        ref={scrollRef}
-        className="relative z-10 h-full w-full snap-y snap-mandatory overflow-y-auto scroll-smooth"
-      >
-        {/* Paso 0: Inicio sobre el grafo completo */}
-        <section
-          ref={(el) => {
-            seccionRefs.current[0] = el
-          }}
-          data-paso="0"
-          className="flex h-full min-h-screen snap-start flex-col items-center justify-end px-4 pb-14 text-center"
-        >
-          <div className="max-w-lg rounded-md border border-hairline bg-void-soft/95 p-6 shadow-sm">
-            <p className="font-mono text-xs font-medium text-accent">
-              {totalMaterias} materias · {totalUC} U.C. · 10 semestres
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Explora tu pensum como un grafo vivo
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Desliza hacia abajo con el ratón o touchpad para ver cómo funciona.
-            </p>
-            <p className="mt-4 font-mono text-xs text-ink-muted">
-              ↓ Haz scroll para continuar
-            </p>
-          </div>
-        </section>
-
-        {/* Paso 1: Zoom al Nodo 1 — Marcar si se aprobó o no */}
-        <section
-          ref={(el) => {
-            seccionRefs.current[1] = el
-          }}
-          data-paso="1"
-          className="flex h-full min-h-screen snap-start items-end justify-center px-4 pb-12 md:items-center md:justify-end md:pr-12 md:pb-0"
-        >
-          <div className="w-full max-w-sm rounded-md border border-hairline bg-void-soft p-5 shadow-sm">
-            <span className="font-mono text-xs font-semibold text-accent">01 · PROGRESO</span>
-            <h2 className="mt-1 text-lg font-semibold text-ink">
-              Registra si aprobaste cada materia
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-              Al abrir un nodo puedes marcar tu nota del 1 al 9 o marcarla en curso. Tu
-              índice y lo que puedes inscribir se actualizan solos.
-            </p>
-
-            {/* Mini-demo interactiva */}
-            <div className="mt-4 rounded-sm border border-hairline bg-void p-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-ink">Matemática I</span>
-                <span
-                  className={`rounded-sm px-2 py-0.5 font-mono text-[11px] font-medium ${
-                    notaDemo !== null && notaDemo >= 5
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                  }`}
-                >
-                  {notaDemo !== null && notaDemo >= 5 ? `Aprobada (${notaDemo})` : `Reprobada (${notaDemo})`}
-                </span>
-              </div>
-              <div className="mt-2.5 flex gap-1">
-                {[3, 4, 5, 6, 7, 8, 9].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setNotaDemo(n)}
-                    className={`flex-1 rounded-sm py-1 font-mono text-xs transition ${
-                      notaDemo === n
-                        ? n >= 5
-                          ? 'bg-emerald-600 font-semibold text-white'
-                          : 'bg-rose-600 font-semibold text-white'
-                        : 'bg-surface-alt text-ink-muted hover:text-ink'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
+    <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
+      {/* Barra superior estilo Google / Workspace */}
+      <header className="sticky top-0 z-20 border-b border-hairline bg-void-soft px-4 py-2.5 shadow-xs">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">
+              UN
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-tight text-ink">
+                Pensum UNET Graph
+              </span>
+              <span className="hidden rounded-full border border-hairline bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-ink-muted sm:inline-block">
+                Ing. Informática
+              </span>
             </div>
           </div>
-        </section>
 
-        {/* Paso 2: Viaje al Nodo 2 — Calculadora de parciales */}
-        <section
-          ref={(el) => {
-            seccionRefs.current[2] = el
-          }}
-          data-paso="2"
-          className="flex h-full min-h-screen snap-start items-end justify-center px-4 pb-12 md:items-center md:justify-end md:pr-12 md:pb-0"
-        >
-          <div className="w-full max-w-sm rounded-md border border-hairline bg-void-soft p-5 shadow-sm">
-            <span className="font-mono text-xs font-semibold text-accent">02 · CALCULADORA</span>
-            <h2 className="mt-1 text-lg font-semibold text-ink">
-              Simula cuánto te falta en el semestre
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-              Carga tus parciales (en puntos o escala 1–9) y mira al instante qué nota
-              necesitas para aprobar según el Art. 41–42.
-            </p>
-
-            {/* Mini-demo interactiva de calculadora */}
-            <div className="mt-4 flex flex-col gap-2 rounded-sm border border-hairline bg-void p-3 font-mono text-xs">
-              <div className="flex items-center justify-between text-ink-muted">
-                <span>Parcial 1 (30 %)</span>
-                <span className="font-semibold text-ink">6,0</span>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-ink-muted">
-                <span>Parcial 2 (35 %)</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={9}
-                  step={1}
-                  value={parcialDemo}
-                  onChange={(e) => setParcialDemo(Number(e.target.value))}
-                  aria-label="Simular nota del parcial 2"
-                  className="w-24 accent-accent"
-                />
-                <span className="w-6 text-right font-semibold text-ink">{parcialDemo},0</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between rounded-sm bg-emerald-500/10 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
-                <span>{yaAprobadaDemo ? 'Estado' : 'Necesitas en 35 %'}</span>
-                <span className="font-semibold">
-                  {yaAprobadaDemo ? 'Aprobada' : `${faltaDemo.toFixed(1).replace('.', ',')}`}
-                </span>
-              </div>
-            </div>
+          <div className="order-3 w-full md:order-2 md:mx-auto md:w-auto md:flex-1 md:max-w-md">
+            <Buscador
+              grafo={grafo}
+              estados={estados}
+              onElegir={(id) => {
+                setSeleccionadaId(id)
+                setFiltro('todas')
+                setSemestreFiltro(null)
+              }}
+            />
           </div>
-        </section>
 
-        {/* Paso 3: Cierre con botón Iniciar */}
-        <section
-          ref={(el) => {
-            seccionRefs.current[3] = el
-          }}
-          data-paso="3"
-          className="flex h-full min-h-screen snap-start flex-col items-center justify-center px-4 text-center"
-        >
-          <div className="max-w-md rounded-md border border-hairline bg-void-soft p-6 shadow-sm">
-            <h2 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-              Listo para empezar
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Tus datos se guardan solo en este navegador. Abre el grafo interactivo para
-              explorar toda la carrera.
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="order-2 ml-auto flex items-center gap-2 md:order-3">
+            <SelectorTema tema={tema} onAlternar={onAlternarTema} />
+            <div className="hidden items-center gap-0.5 rounded-full border border-hairline bg-void p-1 md:flex">
+              <button
+                type="button"
+                aria-current="page"
+                className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-white"
+              >
+                Inicio
+              </button>
               <button
                 type="button"
                 onClick={() => onIniciar('grafo')}
-                className="rounded-md bg-accent px-6 py-2.5 text-sm font-medium text-white shadow-xs transition hover:opacity-90"
+                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
               >
-                Iniciar →
+                Grafo
               </button>
               <button
                 type="button"
                 onClick={() => onIniciar('plan')}
-                className="rounded-md border border-hairline bg-void px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-alt"
+                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
               >
-                Ver como lista
+                Plan
+              </button>
+              <button
+                type="button"
+                onClick={() => onIniciar('calculadora')}
+                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
+              >
+                Calculadora
               </button>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </header>
+
+      {/* Contenido desplazable */}
+      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-24 md:pb-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5">
+          {/* Carril de filtros estilo YouTube */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {(
+              [
+                ['todas', 'Todas'],
+                ['disponible', 'Disponibles'],
+                ['aprobada', 'Aprobadas'],
+                ['en-curso', 'En curso'],
+              ] as const
+            ).map(([clave, etiqueta]) => (
+              <button
+                key={clave}
+                type="button"
+                onClick={() => setFiltro(clave)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                  filtro === clave
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-hairline bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
+                }`}
+              >
+                {etiqueta}
+              </button>
+            ))}
+
+            <div className="mx-1 h-5 w-px shrink-0 bg-hairline" />
+
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSemestreFiltro(semestreFiltro === s ? null : s)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition ${
+                  semestreFiltro === s
+                    ? 'border-accent bg-accent font-medium text-white'
+                    : 'border-hairline bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
+                }`}
+              >
+                Sem {s}
+              </button>
+            ))}
+          </div>
+
+          {/* Fila de 3 tarjetas KPI */}
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
+              <div className="flex items-center justify-between text-xs text-ink-muted">
+                <span>Progreso de Carrera</span>
+                <span className="font-mono text-ink-faint">
+                  {resumen.ucAprobadas} / {resumen.ucTotales} U.C.
+                </span>
+              </div>
+              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">{pct}%</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-alt">
+                <div
+                  className="h-full rounded-full bg-accent transition-[width] duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
+              <div className="flex items-center justify-between text-xs text-ink-muted">
+                <span>Índice Académico</span>
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  {ETIQUETA_UMBRAL[resumen.umbral]}
+                </span>
+              </div>
+              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">
+                {indiceTxt}{' '}
+                <span className="text-sm font-normal text-ink-faint">/ 9,00</span>
+              </p>
+              <p className="mt-2 text-xs text-ink-muted">Escala oficial UNET (1–9 pts)</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFiltro(filtro === 'disponible' ? 'todas' : 'disponible')}
+              className="flex flex-col rounded-2xl border border-hairline bg-void-soft p-4 text-left shadow-card transition hover:shadow-card-hover"
+            >
+              <div className="flex w-full items-center justify-between text-xs text-ink-muted">
+                <span>Materias Disponibles</span>
+                <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
+                  {inscribible.uc} U.C.
+                </span>
+              </div>
+              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">
+                {inscribible.materias} habilitadas
+              </p>
+              <p className="mt-2 text-xs text-accent">
+                {filtro === 'disponible' ? 'Mostrar todas →' : 'Filtrar disponibles →'}
+              </p>
+            </button>
+          </section>
+
+          {/* Workspace principal 70 / 30 */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="flex flex-col gap-5 lg:col-span-8">
+              {/* Tarjeta resumen del Grafo interactivo */}
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">
+                    Mapa de Dependencias Interactivo (2D / 3D)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    Explora prelaciones, correquisitos y compuertas de las {grafo.materias.size}{' '}
+                    materias en la vista orbital.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onIniciar('grafo')}
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:opacity-90"
+                >
+                  Abrir Grafo Completo →
+                </button>
+              </div>
+
+              {/* Grilla de tarjetas de materia estilo Facebook / Google */}
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {materiasFiltradas.slice(0, 16).map((m) => {
+                  const estado = estados.get(m.id)!
+                  const color =
+                    m.gate !== null ? tokens.gate : colorDeSector(tokens, m.sector)
+                  const prels = prelacionesDirectas(grafo, m.id)
+                  const activa = seleccion?.id === m.id
+
+                  return (
+                    <article
+                      key={m.id}
+                      className={`flex flex-col overflow-hidden rounded-2xl border bg-void-soft shadow-card transition hover:shadow-card-hover ${
+                        activa ? 'border-accent ring-1 ring-accent/30' : 'border-hairline'
+                      }`}
+                    >
+                      <div
+                        aria-hidden
+                        className="h-1 w-full shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
+                      <div className="flex flex-1 flex-col gap-2.5 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-mono text-[11px] text-ink-muted">
+                              {m.codigo ?? 'S/C'} · Semestre {m.semestre} · {m.uc} UC
+                            </p>
+                            <h3 className="mt-0.5 text-sm font-semibold text-ink">
+                              {m.nombre}
+                            </h3>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
+                          >
+                            {NOMBRE_ESTADO[estado]}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-ink-faint">Prerrequisitos:</span>
+                          {prels.length === 0 ? (
+                            <span className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] text-ink-muted">
+                              Ninguno
+                            </span>
+                          ) : (
+                            prels.slice(0, 2).map((pid) => (
+                              <span
+                                key={pid}
+                                className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] text-ink-muted"
+                              >
+                                {grafo.materias.get(pid)?.nombre}
+                              </span>
+                            ))
+                          )}
+                          {prels.length > 2 && (
+                            <span className="text-[11px] text-ink-faint">
+                              +{prels.length - 2}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="mt-auto flex items-center justify-between border-t border-hairline/70 pt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => onVerMateria(m.id)}
+                            className="rounded-full px-2.5 py-1 text-xs font-medium text-accent transition hover:bg-surface-alt"
+                          >
+                            Ver en Grafo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSeleccionadaId(m.id)}
+                            className="rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+                          >
+                            Inspeccionar
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+
+              {materiasFiltradas.length > 16 && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => onIniciar('plan')}
+                    className="rounded-full border border-hairline bg-void-soft px-5 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
+                  >
+                    Ver las {materiasFiltradas.length} materias en Plan →
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Inspector lateral sticky */}
+            {seleccion && (
+              <aside className="lg:col-span-4">
+                <div className="sticky top-4 overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card">
+                  <div
+                    aria-hidden
+                    className="h-1 w-full"
+                    style={{
+                      backgroundColor:
+                        seleccion.gate !== null
+                          ? tokens.gate
+                          : colorDeSector(tokens, seleccion.sector),
+                    }}
+                  />
+                  <div className="flex flex-col gap-4 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
+                          Inspector de Materia
+                        </span>
+                        <h3 className="mt-0.5 text-base font-semibold text-ink">
+                          {seleccion.nombre}
+                        </h3>
+                        <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                          {seleccion.codigo ?? 'S/C'} · Semestre {seleccion.semestre} ·{' '}
+                          {seleccion.uc} UC
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estados.get(seleccion.id)!]}`}
+                      >
+                        {NOMBRE_ESTADO[estados.get(seleccion.id)!]}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-hairline bg-void p-3">
+                      <p className="text-[11px] font-medium text-ink-muted">Sector</p>
+                      <p className="mt-0.5 text-xs font-medium text-ink">
+                        {seleccion.sector === null
+                          ? 'Órbita libre'
+                          : NOMBRE_SECTOR[seleccion.sector]}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-[11px] font-medium text-ink-muted">Prerrequisitos</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {prelaciones.length === 0 ? (
+                          <span className="text-xs text-ink-faint">Sin prerrequisitos</span>
+                        ) : (
+                          prelaciones.map((pid) => (
+                            <button
+                              key={pid}
+                              type="button"
+                              onClick={() => setSeleccionadaId(pid)}
+                              className="rounded-full border border-hairline bg-surface-alt px-2.5 py-1 text-xs text-ink transition hover:border-accent"
+                            >
+                              {grafo.materias.get(pid)?.nombre}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-[11px] font-medium text-ink-muted">Desbloquea</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {desbloquea.length === 0 ? (
+                          <span className="text-xs text-ink-faint">
+                            No desbloquea otras materias
+                          </span>
+                        ) : (
+                          desbloquea.map((did) => (
+                            <button
+                              key={did}
+                              type="button"
+                              onClick={() => setSeleccionadaId(did)}
+                              className="rounded-full border border-hairline bg-void px-2.5 py-1 text-xs text-ink-muted transition hover:border-accent hover:text-ink"
+                            >
+                              {grafo.materias.get(did)?.nombre}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 border-t border-hairline pt-3">
+                      <button
+                        type="button"
+                        onClick={() => onVerMateria(seleccion.id)}
+                        className="w-full rounded-full bg-accent px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:opacity-90"
+                      >
+                        Abrir y Calificar en Grafo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onIniciar('plan')}
+                        className="w-full rounded-full border border-hairline bg-void px-4 py-2 text-xs font-medium text-ink transition hover:bg-surface-alt"
+                      >
+                        Ir a Plan de Estudio
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Barra inferior móvil */}
+      <nav
+        aria-label="Navegación principal móvil"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-hairline bg-void-soft/95 px-2 py-1.5 backdrop-blur-sm md:hidden"
+      >
+        <button
+          type="button"
+          aria-current="page"
+          className="flex flex-1 flex-col items-center gap-0.5 py-0.5 text-[11px] font-medium text-ink"
+        >
+          <span className="rounded-full bg-accent/15 px-4 py-1 text-accent">Inicio</span>
+        </button>
+        {(
+          [
+            ['grafo', 'Grafo'],
+            ['plan', 'Plan'],
+            ['calculadora', 'Calc'],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onIniciar(v)}
+            className="flex flex-1 flex-col items-center gap-0.5 py-0.5 text-[11px] text-ink-muted"
+          >
+            <span className="rounded-full px-4 py-1">{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

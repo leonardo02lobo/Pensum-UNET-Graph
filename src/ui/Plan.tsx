@@ -122,7 +122,7 @@ export function Plan({
 
   return (
     <div className="h-full w-full overflow-y-auto">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-6 pb-24 md:pb-8">
         <header className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h1 className="text-base font-semibold tracking-tight text-ink">
@@ -152,15 +152,28 @@ export function Plan({
           </div>
         )}
 
-        <div className="flex flex-col gap-2 rounded-md border border-hairline bg-void-soft p-2.5 shadow-xs">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Filtrar por nombre o código…"
-            aria-label="Filtrar materias del plan"
-            className="w-full rounded-sm border border-hairline bg-void px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink-muted"
-          />
+        <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-void-soft p-3.5 shadow-card">
+          <div className="relative flex items-center">
+            <svg
+              aria-hidden
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              className="pointer-events-none absolute left-3.5 size-4 text-ink-faint"
+            >
+              <circle cx="9" cy="9" r="5.5" />
+              <path strokeLinecap="round" d="m13.5 13.5 3.5 3.5" />
+            </svg>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Filtrar por nombre o código…"
+              aria-label="Filtrar materias del plan"
+              className="w-full rounded-full border border-hairline bg-void py-2 pr-4 pl-10 text-sm text-ink placeholder:text-ink-faint transition focus:border-accent"
+            />
+          </div>
           <Filtros
             estados={estados}
             activo={estadoFiltrado}
@@ -224,15 +237,15 @@ function Filtros({
   ]
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
       <button
         type="button"
         onClick={() => onFiltrar(null)}
         aria-pressed={activo === null}
-        className={`rounded-sm px-2 py-1 text-[11px] transition ${
+        className={`shrink-0 rounded-full border px-3 py-1 text-[11px] transition ${
           activo === null
-            ? 'bg-surface-alt font-medium text-ink'
-            : 'text-ink-muted hover:bg-surface-alt/60 hover:text-ink'
+            ? 'border-accent bg-accent font-medium text-white'
+            : 'border-hairline bg-void text-ink-muted hover:bg-surface-alt/70 hover:text-ink'
         }`}
       >
         Todas
@@ -243,17 +256,23 @@ function Filtros({
           type="button"
           onClick={() => onFiltrar(activo === e ? null : e)}
           aria-pressed={activo === e}
-          className={`rounded-sm px-2 py-1 text-[11px] transition ${
+          className={`shrink-0 rounded-full border px-3 py-1 text-[11px] transition ${
             activo === e
-              ? 'bg-surface-alt font-medium text-ink'
-              : 'text-ink-muted hover:bg-surface-alt/60 hover:text-ink'
+              ? 'border-accent bg-accent font-medium text-white'
+              : 'border-hairline bg-void text-ink-muted hover:bg-surface-alt/70 hover:text-ink'
           }`}
         >
           {NOMBRE_ESTADO[e]}{' '}
-          <span className="font-mono text-ink-faint tabular-nums">{conteo.get(e) ?? 0}</span>
+          <span
+            className={`font-mono tabular-nums ${
+              activo === e ? 'text-white/80' : 'text-ink-faint'
+            }`}
+          >
+            {conteo.get(e) ?? 0}
+          </span>
         </button>
       ))}
-      <p className="ml-auto px-1 font-mono text-[11px] text-ink-muted tabular-nums">
+      <p className="ml-auto shrink-0 px-1 font-mono text-[11px] text-ink-muted tabular-nums">
         {plural(totales.materias, 'materia', 'materias')} · {totales.uc} U.C.
       </p>
     </div>
@@ -302,7 +321,7 @@ function GrupoSemestre({ semestre, ids, colapsado, onAlternar, grafo, ...resto }
       </button>
 
       {!colapsado && (
-        <ul className="divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-void-soft">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {ids.map((id) => (
             <FilaMateria key={id} id={id} grafo={grafo} {...resto} />
           ))}
@@ -333,78 +352,80 @@ function FilaMateria({
   const color = materia.gate !== null ? tokens.gate : colorDeSector(tokens, materia.sector)
 
   return (
-    <li>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-        <span
-          aria-hidden
-          className="size-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: color }}
-        />
+    <li className="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card transition hover:shadow-card-hover">
+      <div aria-hidden className="h-1 w-full shrink-0" style={{ backgroundColor: color }} />
 
-        <div className="min-w-[12rem] flex-1">
-          <p className="text-sm font-medium text-ink">{materia.nombre}</p>
-          <p className="text-[11px] text-ink-muted">
-            <span className="font-mono">{materia.codigo ?? 's/c'}</span> ·{' '}
-            <span className="font-mono">{materia.uc} U.C.</span>
-            {materia.gate !== null && ` · requiere ${formatearUmbral(materia.gate)}`}
-          </p>
+      <div className="flex flex-1 flex-col gap-2.5 p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] text-ink-muted">
+              <span className="font-mono">{materia.codigo ?? 's/c'}</span> ·{' '}
+              <span className="font-mono">{materia.uc} U.C.</span>
+              {materia.gate !== null && ` · req. ${formatearUmbral(materia.gate)}`}
+            </p>
+            <p className="mt-0.5 text-sm leading-snug font-semibold text-ink">
+              {materia.nombre}
+            </p>
+          </div>
+
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
+          >
+            {NOMBRE_ESTADO[estado]}
+          </span>
         </div>
 
-        <span
-          className={`shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
-        >
-          {NOMBRE_ESTADO[estado]}
-        </span>
-
-        <button
-          type="button"
-          onClick={() => onDesplegar(abierta ? null : id)}
-          aria-expanded={abierta}
-          className={`shrink-0 rounded-sm border px-2.5 py-1 text-[11px] font-medium transition ${
-            abierta
-              ? 'border-ink-muted bg-surface-alt text-ink'
-              : intentos.length === 0
-                ? 'border-hairline bg-void text-ink hover:bg-surface-alt'
-                : 'border-hairline bg-surface-alt/60 font-mono text-ink hover:bg-surface-alt'
-          }`}
-        >
-          {abierta
-            ? 'Cerrar'
-            : intentos.length === 0
-              ? 'Calificar'
-              : soloBinario
-                ? estado === 'aprobada'
-                  ? 'Aprobado'
-                  : 'Reprobado'
-                : efectiva !== null
-                  ? `${formatearNota(efectiva)}${intentos.length > 1 ? ` (${intentos.length})` : ''}`
-                  : `${intentos.length} int.`}
-        </button>
-
-        <span className="flex shrink-0 items-center gap-0.5">
-          {onVerEnGrafo && (
-            <button
-              type="button"
-              onClick={() => onVerEnGrafo(id)}
-              title="Ver en el grafo"
-              className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
-            >
-              Grafo
-            </button>
-          )}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 pt-2.5">
           <button
             type="button"
-            onClick={() => onCalcular(id)}
-            title="Abrir en la calculadora"
-            className="rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
+            onClick={() => onDesplegar(abierta ? null : id)}
+            aria-expanded={abierta}
+            className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+              abierta
+                ? 'border-accent bg-accent text-white'
+                : intentos.length === 0
+                  ? 'border-hairline bg-void text-ink hover:bg-surface-alt'
+                  : 'border-hairline bg-surface-alt/70 font-mono text-ink hover:bg-surface-alt'
+            }`}
           >
-            Calcular
+            {abierta
+              ? 'Cerrar'
+              : intentos.length === 0
+                ? 'Calificar'
+                : soloBinario
+                  ? estado === 'aprobada'
+                    ? 'Aprobado'
+                    : 'Reprobado'
+                  : efectiva !== null
+                    ? `${formatearNota(efectiva)}${intentos.length > 1 ? ` (${intentos.length})` : ''}`
+                    : `${intentos.length} int.`}
           </button>
-        </span>
+
+          <span className="flex items-center gap-1">
+            {onVerEnGrafo && (
+              <button
+                type="button"
+                onClick={() => onVerEnGrafo(id)}
+                title="Ver en el grafo"
+                className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+              >
+                Grafo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onCalcular(id)}
+              title="Abrir en la calculadora"
+              className="rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+            >
+              Calcular
+            </button>
+          </span>
+        </div>
       </div>
 
       {abierta && (
-        <div className="border-t border-hairline bg-surface-alt/30 px-3 py-2.5">
+        <div className="border-t border-hairline bg-surface-alt/30 px-3.5 py-3">
           <EditorEnFila
             nombre={materia.nombre}
             intentos={intentos}

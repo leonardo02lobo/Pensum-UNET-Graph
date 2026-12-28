@@ -23,9 +23,9 @@ function Boton({
       title={titulo}
       aria-label={titulo}
       aria-pressed={activo}
-      className={`flex size-9 items-center justify-center rounded-md border border-hairline shadow-xs transition ${
+      className={`flex size-9 items-center justify-center rounded-full border border-hairline shadow-card transition ${
         activo
-          ? 'bg-surface-alt font-semibold text-ink'
+          ? 'bg-accent font-semibold text-white'
           : 'bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
       }`}
     >

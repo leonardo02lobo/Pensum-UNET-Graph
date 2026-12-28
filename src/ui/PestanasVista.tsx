@@ -19,16 +19,16 @@ const TODAS = Object.keys(ETIQUETA) as Vista[]
 /** Conmutación entre las vistas, visible en todas. */
 export function PestanasVista({ vista, onIr, disponibles = TODAS }: Props) {
   return (
-    <div className="pointer-events-auto flex gap-0.5 rounded-md border border-hairline bg-void-soft p-0.5 shadow-xs">
+    <div className="pointer-events-auto flex gap-0.5 rounded-full border border-hairline bg-void-soft p-1 shadow-card">
       {TODAS.filter((v) => disponibles.includes(v)).map((v) => (
         <button
           key={v}
           type="button"
           onClick={() => onIr(v)}
           aria-current={vista === v ? 'page' : undefined}
-          className={`rounded-sm px-3 py-1 text-xs transition ${
+          className={`rounded-full px-3.5 py-1 text-xs transition ${
             vista === v
-              ? 'bg-surface-alt font-medium text-ink'
+              ? 'bg-accent font-medium text-white shadow-xs'
               : 'text-ink-muted hover:text-ink'
           }`}
         >

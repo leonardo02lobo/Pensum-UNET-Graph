@@ -38,7 +38,7 @@ function Chip({
   onQuitar: () => void
 }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-sm bg-surface-alt py-1 pr-1 pl-2 text-[11px] text-ink">
+    <span className="flex items-center gap-1.5 rounded-full border border-hairline/70 bg-surface-alt py-1 pr-1.5 pl-2.5 text-[11px] font-medium text-ink">
       {color && (
         <span
           aria-hidden
@@ -51,7 +51,7 @@ function Chip({
         type="button"
         onClick={onQuitar}
         aria-label={`Quitar el filtro ${texto}`}
-        className="rounded-sm px-1 text-ink-muted transition hover:bg-void-soft hover:text-ink"
+        className="rounded-full px-1 text-ink-muted transition hover:bg-void-soft hover:text-ink"
       >
         ✕
       </button>
@@ -75,7 +75,7 @@ export function ChipsFiltro({
   const tokens = leerTokens()
 
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-hairline bg-void-soft px-2 py-1.5 shadow-xs">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-hairline bg-void-soft px-2.5 py-1.5 shadow-card">
       <span className="px-0.5 text-[11px] font-medium text-ink-muted">
         Filtrando
       </span>
