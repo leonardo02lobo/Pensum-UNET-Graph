@@ -30,7 +30,7 @@ export function Respaldo({ historial, onImportar, sync }: Props) {
 
   const enlaceSync =
     sync?.syncKey && typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}#sync=${sync.syncKey}`
+      ? `${window.location.origin}${window.location.pathname}?sync=${sync.syncKey}`
       : null
 
   useEffect(() => {

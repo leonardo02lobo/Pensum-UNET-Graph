@@ -138,12 +138,35 @@ export function useSincronizacion({
     setError(null)
   }, [aplicarConfig])
 
-  // Al montar: procesa `#sync=<llave>` si viene en la URL, o refresca desde la nube.
+  // Captura síncrona durante el render inicial para que ningún efecto de enrutado
+  // (ej. redirección móvil a `#/plan`) borre `#sync=` antes de leerlo.
+  const llaveUrlInicial = useRef<string | null | undefined>(undefined)
+  if (llaveUrlInicial.current === undefined) {
+    llaveUrlInicial.current =
+      typeof window !== 'undefined'
+        ? extraerLlaveDeTexto(window.location.search) ??
+          extraerLlaveDeTexto(window.location.hash)
+        : null
+  }
+
+  const limpiarUrlSync = useCallback(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('sync')
+    if (extraerLlaveDeTexto(url.hash)) {
+      url.hash = ''
+    }
+    const limpia = url.pathname + url.search + url.hash
+    window.history.replaceState(null, '', limpia)
+  }, [])
+
+  // Al montar: procesa `?sync=` / `#sync=` si viene en la URL, o refresca desde la nube.
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const llaveUrl = extraerLlaveDeTexto(window.location.hash)
+    const llaveUrl = llaveUrlInicial.current
     if (llaveUrl) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      llaveUrlInicial.current = null
+      limpiarUrlSync()
       void vincular(llaveUrl)
       return
     }
@@ -175,7 +198,20 @@ export function useSincronizacion({
     return () => {
       cancelado = true
     }
-  }, [aplicarConfig, setHistorial, vincular])
+  }, [aplicarConfig, limpiarUrlSync, setHistorial, vincular])
+
+  // Si el usuario pega `#sync=<llave>` con la pestaña ya abierta, `hashchange` lo captura.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const alCambiarHash = () => {
+      const llave = extraerLlaveDeTexto(window.location.hash)
+      if (!llave) return
+      limpiarUrlSync()
+      void vincular(llave)
+    }
+    window.addEventListener('hashchange', alCambiarHash)
+    return () => window.removeEventListener('hashchange', alCambiarHash)
+  }, [limpiarUrlSync, vincular])
 
   // Auto-push con debounce cada vez que cambia el historial local.
   const primerRender = useRef(true)
