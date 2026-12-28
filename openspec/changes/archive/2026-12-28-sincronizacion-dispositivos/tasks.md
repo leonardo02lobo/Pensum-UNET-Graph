@@ -1,0 +1,24 @@
+# Tareas: Sincronización entre dispositivos (Opción 1)
+
+- [x] **1. Dependencias**: Instalar `qrcode`, `@types/qrcode` y `@neondatabase/serverless`.
+- [x] **2. Módulo de criptografía y fusión (`src/persistencia/syncCrypto.ts`)**:
+  - Generación de `syncKey` (256 bits base64url).
+  - Derivación de `syncId` (hex SHA-256) y `encKey` (AES-256-GCM).
+  - `cifrarHistorial` y `descifrarHistorial`.
+  - `fusionarHistoriales` (fusión pura sin duplicados).
+  - Tests unitarios en `src/persistencia/syncCrypto.test.ts`.
+- [x] **3. Cliente de sincronización (`src/persistencia/syncCliente.ts`)**:
+  - Persistencia de `ConfigSync` en `localStorage` (`pensum-unet:sync-config`).
+  - Llamadas `pullRemoto(syncKey)` y `pushRemoto(syncKey, historial, expectedRevision)` con manejo de `404` y `409`.
+  - Tests unitarios con `fetch` mockeado en `src/persistencia/syncCliente.test.ts`.
+- [x] **4. Endpoint Vercel Serverless (`api/sync.ts`)**:
+  - Soporte `GET /api/sync?id=...` y `PUT /api/sync` con control de revisión optimista (`expectedRevision`).
+  - Creación idempotente de tabla `sync_blobs` en Postgres (`@neondatabase/serverless`).
+  - Validación estricta de `syncId` (64 hex chars) y tamaño máximo de payload.
+- [x] **5. Integración en UI (`src/ui/App.tsx`, `src/ui/Leyenda.tsx`, `src/ui/Respaldo.tsx`, `src/ui/useSincronizacion.ts`)**:
+  - Detección y limpieza de `#sync=<llave>` al iniciar la app.
+  - Sincronización automática con debounce al modificar `historial` cuando hay llave vinculada.
+  - UI en `Respaldo.tsx` para activar sync, mostrar QR, copiar enlace/llave, vincular manualmente y desvincular dispositivo.
+- [x] **6. Verificación**:
+  - Ejecutar `npm test` y `npm run build`.
+  - Revisar seguridad (sin secretos expuestos, validaciones de entrada).

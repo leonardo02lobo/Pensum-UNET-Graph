@@ -41,6 +41,7 @@ import {
   tramoDe,
 } from './tramos'
 import { useTamanoVentana } from './useTamanoVentana'
+import { useSincronizacion } from './useSincronizacion'
 import { useMovimientoReducido } from './useMovimientoReducido'
 import { Buscador } from './Buscador'
 import { Cabecera } from './Cabecera'
@@ -208,6 +209,8 @@ export function App() {
     guardarHistorial(historial, almacen)
     ultimoGuardado.current = historial
   }, [historial, almacen])
+
+  const sync = useSincronizacion({ almacen, historial, setHistorial })
 
   // ── Calculadora ───────────────────────────────────────────────────────────
   //
@@ -511,6 +514,7 @@ export function App() {
               onFiltrar={setSectorFiltrado}
               onFiltrarEstado={setEstadoFiltrado}
               onImportar={setHistorial}
+              sync={sync}
               onIr={irA}
             />
           </div>
@@ -701,6 +705,7 @@ export function App() {
             onFiltrar={setSectorFiltrado}
             onFiltrarEstado={setEstadoFiltrado}
             onImportar={setHistorial}
+            sync={sync}
             onIr={irA}
           />
         </div>
