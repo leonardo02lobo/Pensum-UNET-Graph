@@ -6,6 +6,7 @@ import { ESTADOS, NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
 import type { Historial } from '../progreso/tipos'
 import { NOMBRE_SECTOR, leerTokens } from '../view/tokens'
 import { Respaldo } from './Respaldo'
+import type { ControlSync } from './useSincronizacion'
 
 interface Props {
   readonly grafo: PensumGraph
@@ -17,6 +18,7 @@ interface Props {
   readonly onFiltrar: (s: Sector | null) => void
   readonly onFiltrarEstado: (e: EstadoMateria | null) => void
   readonly onImportar: (h: Historial) => void
+  readonly sync?: ControlSync
   readonly onIr: (id: string) => void
   /** Fuera del tramo amplio arranca colapsada: la banda inferior no da para
    *  ella y el control de semestres a la vez. Colapsar conserva el tamaño de
@@ -49,6 +51,7 @@ export function Leyenda({
   onFiltrar,
   onFiltrarEstado,
   onImportar,
+  sync,
   onIr,
   colapsadaPorDefecto = false,
   altoMaximo,
@@ -260,7 +263,7 @@ export function Leyenda({
 
         {pestana === 'datos' && (
           <div className="flex flex-col gap-3">
-            <Respaldo historial={historial} onImportar={onImportar} />
+            <Respaldo historial={historial} onImportar={onImportar} sync={sync} />
 
             <div className="flex flex-col gap-3 border-t border-hairline px-2 pt-3 text-[11px] leading-relaxed text-ink-muted">
               <p>
