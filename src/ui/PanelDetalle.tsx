@@ -109,7 +109,7 @@ export function PanelDetalle({
     <aside
       // Como hoja deja ver la escena por encima: un panel que tapa el grafo
       // que está explicando no explica nada.
-      className={`pointer-events-auto absolute flex flex-col overflow-hidden rounded-md border border-hairline bg-void-soft shadow-sm ${
+      className={`pointer-events-auto absolute z-40 flex flex-col overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card ${
         forma === 'lateral' ? 'top-4 right-4 bottom-4' : 'right-4 bottom-4 left-4'
       }`}
       style={
@@ -118,6 +118,7 @@ export function PanelDetalle({
           : { maxHeight: `${FRACCION_ALTO_HOJA * 100}vh` }
       }
     >
+      <div aria-hidden className="h-1 w-full shrink-0" style={{ backgroundColor: color }} />
       <header className="flex items-start gap-3 border-b border-hairline p-4">
         <span
           aria-hidden

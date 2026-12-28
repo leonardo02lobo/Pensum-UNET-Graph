@@ -28,29 +28,35 @@
   --color-sector-deportiva: #c46d3b;
   --color-sector-none: #7c786e;
 
-  /* Superficies y tinta (modo claro: papel marfil). */
-  --color-void: #f6f3ec;
-  --color-void-soft: #fcfaf5;
-  --color-surface-alt: #ece7dc;
-  --color-hairline: #dad3c5;
-  --color-ink: #1a1917;
-  --color-ink-muted: #5c5952;
-  --color-ink-faint: #858076;
-  --color-accent: #2b5b84;
+  /* Superficies y tinta (modo claro: académico moderno multiplataforma). */
+  --color-void: #f4f6f9;
+  --color-void-soft: #ffffff;
+  --color-surface-alt: #edf1f5;
+  --color-hairline: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-faint: #64748b;
+  --color-accent: #003366;
 
   /* Compuertas por créditos. */
-  --color-gate: #7c786e;
+  --color-gate: #64748b;
 
   /* Anillo de foco de alto contraste. */
-  --color-focus: #2b5b84;
+  --color-focus: #003366;
 
   /* Aristas del grafo. */
-  --color-edge-intra: #d2cbbd;
-  --color-edge-cross: #a69e8e;
-  --color-edge-correq: #948d7e;
+  --color-edge-intra: #cbd5e1;
+  --color-edge-cross: #94a3b8;
+  --color-edge-correq: #64748b;
+
+  /* Elevación suave para tarjetas multiplataforma (Google / Facebook). */
+  --shadow-card: 0 1px 2px rgb(26 25 23 / 0.05), 0 4px 12px rgb(26 25 23 / 0.04);
+  --shadow-card-hover: 0 2px 6px rgb(26 25 23 / 0.07), 0 8px 20px rgb(26 25 23 / 0.06);
 }
 
 :root[data-theme="dark"] {
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 4px 12px rgb(0 0 0 / 0.22);
+  --shadow-card-hover: 0 4px 10px rgb(0 0 0 / 0.36), 0 10px 24px rgb(0 0 0 / 0.28);
   --color-sector-matematica: #d49e4c;
   --color-sector-formacion: #6d9bc2;
   --color-sector-programacion: #5ca8a8;
@@ -62,21 +68,21 @@
   --color-sector-deportiva: #d98c5f;
   --color-sector-none: #858076;
 
-  --color-void: #141413;
-  --color-void-soft: #1c1b19;
-  --color-surface-alt: #262522;
-  --color-hairline: #33312d;
-  --color-ink: #ebe8e1;
-  --color-ink-muted: #a39e93;
-  --color-ink-faint: #736e65;
-  --color-accent: #7aa2c9;
+  --color-void: #111318;
+  --color-void-soft: #1a1d24;
+  --color-surface-alt: #232731;
+  --color-hairline: #2e3340;
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #94a3b8;
+  --color-ink-faint: #64748b;
+  --color-accent: #60a5fa;
 
-  --color-gate: #858076;
-  --color-focus: #7aa2c9;
+  --color-gate: #64748b;
+  --color-focus: #60a5fa;
 
-  --color-edge-intra: #383530;
-  --color-edge-cross: #5c574f;
-  --color-edge-correq: #4a4640;
+  --color-edge-intra: #2e3340;
+  --color-edge-cross: #475569;
+  --color-edge-correq: #334155;
 }
 
 html,

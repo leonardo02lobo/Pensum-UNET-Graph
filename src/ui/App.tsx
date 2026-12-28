@@ -21,6 +21,7 @@ import {
   guardarHistorial,
 } from '../persistencia/historial'
 import { GrafoObsidian, type OrdenCamara } from '../view/GrafoObsidian'
+import { GrafoSemestres } from '../view/GrafoSemestres'
 import {
   SIN_PANEL,
   altoLibreCromoInferior,
@@ -59,6 +60,7 @@ import { useTeclado } from './useTeclado'
 import { useTema } from './useTema'
 import { SelectorTema } from './SelectorTema'
 import { Inicio } from './Inicio'
+import { NavMovil } from './NavMovil'
 
 export function App() {
   const { tema, alternarTema } = useTema()
@@ -156,7 +158,7 @@ export function App() {
   )
 
   const [hover, setHover] = useState<string | null>(null)
-  const [modo3D, setModo3D] = useState(false)
+  const [modoGrafo, setModoGrafo] = useState<'semestres' | '2d' | '3d'>('semestres')
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [orden, setOrden] = useState<OrdenCamara | null>(null)
   const nonce = useRef(0)
@@ -346,13 +348,20 @@ export function App() {
   if (mostrarInicio) {
     return (
       <Inicio
-        totalMaterias={grafo.materias.size}
-        totalUC={resumen.ucTotales}
+        grafo={grafo}
+        resumen={resumen}
+        estados={estados}
+        inscribible={inscribible}
         tema={tema}
         onAlternarTema={alternarTema}
         onIniciar={(v) => {
           setMostrarInicio(false)
           irAVista(v === 'grafo' && !puedeGrafo ? 'plan' : v)
+        }}
+        onVerMateria={(id) => {
+          setMostrarInicio(false)
+          if (puedeGrafo) irAVistaConMateria('grafo', id)
+          else irAVista('plan')
         }}
       />
     )
@@ -380,9 +389,12 @@ export function App() {
         <div className="absolute top-4 right-4">
           <div className="pointer-events-auto flex items-center gap-2">
             <SelectorTema tema={tema} onAlternar={alternarTema} />
-            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+            <div className="hidden md:block">
+              <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+            </div>
           </div>
         </div>
+        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
       </div>
     )
   }
@@ -403,12 +415,140 @@ export function App() {
         <div className="absolute top-4 right-4">
           <div className="pointer-events-auto flex items-center gap-2">
             <SelectorTema tema={tema} onAlternar={alternarTema} />
-            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+            <div className="hidden md:block">
+              <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+            </div>
           </div>
         </div>
+        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
       </div>
     )
   }
+
+  if (vista === 'grafo' && modoGrafo === 'semestres') {
+    return (
+      <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
+        <header className="z-20 border-b border-hairline bg-void-soft px-4 py-2.5 shadow-xs">
+          <div className="mx-auto flex max-w-full flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">
+                UN
+              </div>
+              <div>
+                <h1 className="text-sm font-semibold tracking-tight text-ink">
+                  Pensum · Ingeniería en Informática
+                </h1>
+                <p className="text-[11px] text-ink-muted">
+                  {pensum.meta.universidad.replace(/ \(UNET\)$/, '')} ·{' '}
+                  <span className="font-mono">{grafo.materias.size}</span> materias
+                </p>
+              </div>
+            </div>
+
+            <div className="order-3 w-full md:order-2 md:w-auto">
+              <Buscador grafo={grafo} estados={estados} onElegir={irA} campoRef={busquedaRef} />
+            </div>
+
+            <div className="order-2 ml-auto flex flex-wrap items-center gap-2 md:order-3">
+              <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-void p-1 text-[11px]">
+                {(
+                  [
+                    ['semestres', 'Semestres'],
+                    ['2d', 'Orbital 2D'],
+                    ['3d', '3D'],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setModoGrafo(m)}
+                    className={`rounded-full px-2.5 py-1 transition ${
+                      modoGrafo === m
+                        ? 'bg-accent font-medium text-white'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <SelectorTema tema={tema} onAlternar={alternarTema} />
+              <div className="hidden md:block">
+                <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <Cabecera
+              resumen={resumen}
+              inscribible={inscribible}
+              hayProgreso={progresoActivo}
+              onVerInscribible={() => {
+                setEstadoFiltrado(progresoActivo ? 'disponible' : null)
+                irAVista('plan')
+              }}
+            />
+            <ChipsFiltro
+              sector={sectorFiltrado}
+              estado={estadoFiltrado}
+              semestre={semestreFiltrado}
+              onQuitarSector={() => setSectorFiltrado(null)}
+              onQuitarEstado={() => setEstadoFiltrado(null)}
+              onQuitarSemestre={() => setSemestreFiltrado(null)}
+              onQuitarTodos={() => reemplazar(sinFiltros(direccion))}
+            />
+            <Leyenda
+              colapsadaPorDefecto
+              desplegarAbajo
+              altoMaximo={320}
+              grafo={grafo}
+              historial={historial}
+              resumen={resumen}
+              estados={estados}
+              sectorFiltrado={sectorFiltrado}
+              estadoFiltrado={estadoFiltrado}
+              onFiltrar={setSectorFiltrado}
+              onFiltrarEstado={setEstadoFiltrado}
+              onImportar={setHistorial}
+              onIr={irA}
+            />
+          </div>
+        </header>
+
+        <div className="relative flex-1 overflow-hidden">
+          <GrafoSemestres
+            grafo={grafo}
+            estados={estados}
+            resaltado={resaltado}
+            seleccion={seleccion}
+            sectorFiltrado={sectorFiltrado}
+            semestreFiltrado={semestreFiltrado}
+            estadoFiltrado={estadoFiltrado}
+            progresoActivo={progresoActivo}
+            onSelect={setSeleccion}
+            onHover={setHover}
+          />
+          {materia && (
+            <PanelDetalle
+              grafo={grafo}
+              materia={materia}
+              intentos={historial[materia.id] ?? []}
+              estado={estados.get(materia.id)!}
+              ucAprobadas={resumen.ucAprobadas}
+              onRegistrar={registrarIntentos}
+              onIr={irA}
+              onCerrar={() => setSeleccion(null)}
+              forma={forma}
+            />
+          )}
+        </div>
+        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+      </div>
+    )
+  }
+
+  const modo3D = modoGrafo === '3d'
 
   return (
     <div className="relative h-full w-full">
@@ -514,6 +654,13 @@ export function App() {
           }}
         >
           <div className="pointer-events-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModoGrafo('semestres')}
+              className="rounded-full border border-hairline bg-void-soft px-3 py-1.5 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
+            >
+              Vista Semestres
+            </button>
             <SelectorTema tema={tema} onAlternar={alternarTema} />
             <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
           </div>
@@ -525,7 +672,7 @@ export function App() {
                 : () => setOrden({ tipo: 'reagitar', nonce: (nonce.current += 1) })
             }
             modo3D={modo3D}
-            onAlternar3D={() => setModo3D((v) => !v)}
+            onAlternar3D={() => setModoGrafo(modo3D ? '2d' : '3d')}
           />
           <AyudaTeclado
             abierta={ayudaAbierta}

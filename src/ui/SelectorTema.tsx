@@ -14,7 +14,7 @@ export function SelectorTema({ tema, onAlternar }: SelectorTemaProps) {
       onClick={onAlternar}
       aria-label={esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       title={esOscuro ? 'Modo claro' : 'Modo oscuro'}
-      className="flex h-9 items-center gap-1.5 rounded-md border border-hairline bg-void-soft px-2.5 text-xs font-medium text-ink-muted shadow-xs transition hover:bg-surface-alt hover:text-ink"
+      className="flex h-9 items-center gap-1.5 rounded-full border border-hairline bg-void-soft px-3 text-xs font-medium text-ink-muted shadow-card transition hover:bg-surface-alt hover:text-ink"
     >
       <span aria-hidden="true" className="font-mono text-[13px] leading-none">
         {esOscuro ? '☀' : '☾'}

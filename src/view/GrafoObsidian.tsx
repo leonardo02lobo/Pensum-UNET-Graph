@@ -658,58 +658,47 @@ export function GrafoObsidian({
         const colorSector = m.gate !== null ? tok.gate : colorDeSector(tok, m.sector)
 
         if (!fuera && (mostrarFichas || activo)) {
-          // Ficha académica táctil con sombra de elevación y bisel superior
-          const wCard = 138 / k
-          const hCard = 36 / k
+          // Tarjeta académica elevada estilo Google / Facebook
+          const wCard = 148 / k
+          const hCard = 40 / k
           const xCard = n.x - wCard / 2
           const yCard = n.y - hCard / 2
-          const rCard = 5 / k
+          const rCard = 10 / k
 
           ctx.save()
           ctx.globalAlpha = atenuado ? 0.15 : 1
-          if (activo && !atenuado) {
-            ctx.shadowColor = colorSombraFuerte
-            ctx.shadowBlur = 16
-            ctx.shadowOffsetX = 1
-            ctx.shadowOffsetY = 5
+          if (!atenuado) {
+            ctx.shadowColor = activo ? colorSombraFuerte : 'rgba(15, 23, 42, 0.08)'
+            ctx.shadowBlur = activo ? 18 : 8
+            ctx.shadowOffsetX = 0
+            ctx.shadowOffsetY = activo ? 6 : 2
           }
 
-          const cardGrad = ctx.createLinearGradient(xCard, yCard, xCard, yCard + hCard)
-          cardGrad.addColorStop(0, colorSuperficie)
-          cardGrad.addColorStop(1, colorSuperficieBaja)
-          ctx.fillStyle = cardGrad
+          ctx.fillStyle = colorSuperficie
           ctx.beginPath()
           ctx.roundRect(xCard, yCard, wCard, hCard, rCard)
           ctx.fill()
           ctx.shadowColor = 'transparent'
 
           ctx.strokeStyle = activo ? colorSector : colorBorde
-          ctx.lineWidth = (activo ? 1.7 : 1) / k
+          ctx.lineWidth = (activo ? 1.75 : 1) / k
           ctx.stroke()
 
-          // Bisel superior iluminado
-          ctx.strokeStyle = colorBisel
-          ctx.lineWidth = 1 / k
-          ctx.beginPath()
-          ctx.moveTo(xCard + rCard, yCard + 0.8 / k)
-          ctx.lineTo(xCard + wCard - rCard, yCard + 0.8 / k)
-          ctx.stroke()
-
-          // Indicador lateral de sector
+          // Franja lateral redondeada de sector
           ctx.fillStyle = colorSector
           ctx.beginPath()
-          ctx.roundRect(xCard + 4.5 / k, yCard + 6 / k, 3 / k, hCard - 12 / k, 1.5 / k)
+          ctx.roundRect(xCard + 5.5 / k, yCard + 7 / k, 3.5 / k, hCard - 14 / k, 2 / k)
           ctx.fill()
 
           ctx.textAlign = 'left'
           ctx.textBaseline = 'top'
           ctx.fillStyle = colorTextoSuave
-          ctx.font = `400 ${9 / k}px "IBM Plex Mono", monospace`
-          ctx.fillText(`${m.codigo ?? 'S/C'} · ${m.uc} UC`, xCard + 12 / k, yCard + 5.5 / k)
+          ctx.font = `500 ${9 / k}px "IBM Plex Mono", monospace`
+          ctx.fillText(`${m.codigo ?? 'S/C'} · ${m.uc} UC`, xCard + 14 / k, yCard + 6.5 / k)
 
           ctx.fillStyle = colorTexto
           ctx.font = `${activo ? '600' : '500'} ${11 / k}px "IBM Plex Sans", system-ui, sans-serif`
-          ctx.fillText(truncarTexto(ctx, m.nombre, wCard - 18 / k), xCard + 12 / k, yCard + 17 / k)
+          ctx.fillText(truncarTexto(ctx, m.nombre, wCard - 20 / k), xCard + 14 / k, yCard + 19 / k)
           ctx.restore()
           continue
         }

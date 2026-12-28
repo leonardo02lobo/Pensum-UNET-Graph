@@ -66,7 +66,7 @@ export function Cabecera({
   const pct = Math.round(resumen.avance * 100)
 
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-stretch gap-x-3 gap-y-2 rounded-md border border-hairline bg-void-soft px-3 py-2 shadow-xs">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-stretch gap-x-3.5 gap-y-2 rounded-2xl border border-hairline bg-void-soft px-3.5 py-2.5 shadow-card">
       <div className="flex flex-col" title={senal.titulo}>
         <span className="text-[11px] font-medium text-ink-muted">Índice</span>
         <span className={`font-mono text-xl leading-tight font-semibold tabular-nums ${senal.clase}`}>

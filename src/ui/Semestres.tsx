@@ -47,7 +47,7 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
     <div className="pointer-events-auto flex flex-col items-center gap-2">
       {activo !== null && (
         <div
-          className={`max-h-[34vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-hairline bg-void-soft p-2 shadow-sm ${
+          className={`max-h-[34vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-hairline bg-void-soft p-2.5 shadow-card ${
             compacto ? "w-[20rem]" : "w-[26rem]"
           }`}
         >
@@ -116,8 +116,8 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
           </select>
         </div>
       ) : (
-        <div className="flex items-center gap-1 rounded-md border border-hairline bg-void-soft p-1.5 shadow-xs">
-          <span className="px-1.5 text-[11px] font-medium text-ink-muted">
+        <div className="flex items-center gap-1 rounded-full border border-hairline bg-void-soft p-1.5 shadow-card">
+          <span className="px-2 text-[11px] font-medium text-ink-muted">
             Semestre
           </span>
           {semestres.map((s) => (
@@ -126,9 +126,9 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
               type="button"
               onClick={() => onElegir(activo === s ? null : s)}
               aria-pressed={activo === s}
-              className={`size-7 rounded-sm font-mono text-[11px] tabular-nums transition ${
+              className={`size-7 rounded-full font-mono text-[11px] tabular-nums transition ${
                 activo === s
-                  ? 'bg-surface-alt font-semibold text-ink'
+                  ? 'bg-accent font-semibold text-white'
                   : 'text-ink-muted hover:bg-surface-alt hover:text-ink'
               }`}
             >
@@ -139,7 +139,7 @@ export function Semestres({ grafo, activo, onElegir, onIr, compacto = false }: P
             <button
               type="button"
               onClick={() => onElegir(null)}
-              className="ml-1 rounded-sm px-2 py-1 text-[11px] text-ink-faint transition hover:text-ink"
+              className="ml-1 rounded-full px-2.5 py-1 text-[11px] text-ink-faint transition hover:bg-surface-alt hover:text-ink"
             >
               Todos
             </button>

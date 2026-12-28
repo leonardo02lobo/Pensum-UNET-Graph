@@ -37,19 +37,32 @@ export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
 
   return (
     <div className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)]">
-      <input
-        {...propsDelCampo(c)}
-        placeholder="Buscar materia o código…   /"
-        aria-label="Buscar materia o código. Atajo: barra inclinada"
-        className="w-full rounded-md border border-hairline bg-void-soft px-3 py-2 text-sm text-ink shadow-xs placeholder:text-ink-faint focus:border-ink-muted"
-      />
+      <div className="relative flex items-center">
+        <svg
+          aria-hidden
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          className="pointer-events-none absolute left-3.5 size-4 text-ink-faint"
+        >
+          <circle cx="9" cy="9" r="5.5" />
+          <path strokeLinecap="round" d="m13.5 13.5 3.5 3.5" />
+        </svg>
+        <input
+          {...propsDelCampo(c)}
+          placeholder="Buscar materia o código…   /"
+          aria-label="Buscar materia o código. Atajo: barra inclinada"
+          className="w-full rounded-full border border-hairline bg-void-soft py-2 pr-4 pl-10 text-sm text-ink shadow-card placeholder:text-ink-faint transition focus:border-accent"
+        />
+      </div>
 
       <p className="sr-only" role="status" aria-live="polite">
         {c.anuncio}
       </p>
 
       {c.abierta && (
-        <div className="mt-1.5 overflow-hidden rounded-md border border-hairline bg-void-soft shadow-sm">
+        <div className="mt-2 overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card">
           {c.resultados.length === 0 ? (
             <p className="px-3 py-2.5 text-sm text-ink-muted">
               Ninguna materia coincide con «{c.texto.trim()}».
