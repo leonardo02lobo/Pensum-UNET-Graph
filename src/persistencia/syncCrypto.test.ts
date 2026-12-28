@@ -20,12 +20,14 @@ describe('syncCrypto', () => {
     expect(esLlaveSyncValida('a'.repeat(43) + '!')).toBe(false)
   })
 
-  it('extrae llaves desde texto directo o desde URL con #sync=', () => {
+  it('extrae llaves desde texto directo o desde URL con ?sync= o #sync=', () => {
     const k = generarLlaveSync()
     expect(extraerLlaveDeTexto(k)).toBe(k)
+    expect(extraerLlaveDeTexto(`  https://pensum.example.com/?sync=${k}  `)).toBe(k)
     expect(extraerLlaveDeTexto(`  https://pensum.example.com/#sync=${k}  `)).toBe(k)
+    expect(extraerLlaveDeTexto(`?sync=${k}`)).toBe(k)
     expect(extraerLlaveDeTexto(`#sync=${k}`)).toBe(k)
-    expect(extraerLlaveDeTexto('https://pensum.example.com/#sync=invalida')).toBeNull()
+    expect(extraerLlaveDeTexto('https://pensum.example.com/?sync=invalida')).toBeNull()
   })
 
   it('deriva un syncId determinista de 64 caracteres hexadecimales distinto de la llave', async () => {

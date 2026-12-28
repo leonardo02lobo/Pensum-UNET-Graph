@@ -76,14 +76,14 @@ export function esLlaveSyncValida(llave: string): boolean {
 
 /**
  * Extrae una llave válida desde una entrada del usuario: acepta la llave directa
- * o una URL completa que contenga `#sync=<llave>`.
+ * o una URL completa que contenga `?sync=<llave>` o `#sync=<llave>`.
  */
 export function extraerLlaveDeTexto(entrada: string): string | null {
   const limpio = entrada.trim()
   if (!limpio) return null
   if (esLlaveSyncValida(limpio)) return limpio
 
-  const match = limpio.match(/#sync=([A-Za-z0-9_-]+)/)
+  const match = limpio.match(/[?#&]sync=([A-Za-z0-9_-]+)/)
   if (match && esLlaveSyncValida(match[1])) {
     return match[1]
   }
