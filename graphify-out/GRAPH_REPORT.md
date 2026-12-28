@@ -1,7 +1,7 @@
 # Graph Report - Pensum-UNET-Graph  (2026-12-28)
 
 ## Corpus Check
-- 206 files · ~145,714 words
+- 206 files · ~145,862 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: .toml 6, (none) 1)
 
