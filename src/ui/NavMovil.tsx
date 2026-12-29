@@ -4,6 +4,8 @@ interface Props {
   readonly vista: Vista
   readonly onIr: (v: Vista) => void
   readonly disponibles: readonly Vista[]
+  readonly inicioActivo?: boolean
+  readonly onIrInicio?: () => void
 }
 
 const ETIQUETA: Readonly<Record<Vista, string>> = {
@@ -42,24 +44,62 @@ function Icono({ vista }: { vista: Vista }) {
 }
 
 /** Barra inferior estilo Material 3 para navegación multiplataforma en pantallas estrechas. */
-export function NavMovil({ vista, onIr, disponibles }: Props) {
+export function NavMovil({
+  vista,
+  onIr,
+  disponibles,
+  inicioActivo = false,
+  onIrInicio,
+}: Props) {
   const items = TODAS.filter((v) => disponibles.includes(v))
-  if (items.length <= 1) return null
+  if (items.length <= 1 && !onIrInicio) return null
 
   return (
     <nav
       aria-label="Navegación principal móvil"
-      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-hairline bg-void-soft/95 px-2 py-1.5 backdrop-blur-sm md:hidden"
+      className="glass-panel pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-hairline px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
     >
+      {onIrInicio && (
+        <button
+          type="button"
+          onClick={onIrInicio}
+          aria-current={inicioActivo ? 'page' : undefined}
+          className="flex flex-1 flex-col items-center gap-1 py-1 text-xs transition duration-200 active:scale-[0.95]"
+        >
+          <span
+            className={`flex items-center justify-center rounded-full px-4 py-1 transition ${
+              inicioActivo ? 'bg-accent/15 text-accent' : 'text-ink-muted'
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              className="size-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M3.5 9.5 10 4l6.5 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-4V17H4.5a1 1 0 0 1-1-1V9.5Z"
+              />
+            </svg>
+          </span>
+          <span className={inicioActivo ? 'font-semibold text-ink' : 'text-ink-muted'}>
+            Inicio
+          </span>
+        </button>
+      )}
       {items.map((v) => {
-        const activo = vista === v
+        const activo = !inicioActivo && vista === v
         return (
           <button
             key={v}
             type="button"
             onClick={() => onIr(v)}
             aria-current={activo ? 'page' : undefined}
-            className="flex flex-1 flex-col items-center gap-0.5 py-0.5 text-[11px] transition"
+            className="flex flex-1 flex-col items-center gap-1 py-1 text-xs transition duration-200 active:scale-[0.95]"
           >
             <span
               className={`flex items-center justify-center rounded-full px-4 py-1 transition ${
@@ -68,7 +108,7 @@ export function NavMovil({ vista, onIr, disponibles }: Props) {
             >
               <Icono vista={v} />
             </span>
-            <span className={activo ? 'font-medium text-ink' : 'text-ink-muted'}>
+            <span className={activo ? 'font-semibold text-ink' : 'text-ink-muted'}>
               {ETIQUETA[v]}
             </span>
           </button>

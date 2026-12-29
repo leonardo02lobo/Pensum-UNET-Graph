@@ -97,7 +97,7 @@ export function Leyenda({
       <button
         type="button"
         onClick={() => setAbierta(true)}
-        className="pointer-events-auto rounded-full border border-hairline bg-void-soft px-3.5 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
+        className="glass-panel pointer-events-auto rounded-full border border-hairline px-4 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
       >
         Leyenda
       </button>
@@ -106,7 +106,7 @@ export function Leyenda({
 
   const panel = (
     <div
-      className={`pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card ${
+      className={`glass-panel pointer-events-auto w-76 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-hairline shadow-card ${
         desplegarAbajo ? 'absolute top-full left-0 z-40 mt-2' : ''
       }`}
     >
@@ -116,7 +116,7 @@ export function Leyenda({
             key={p}
             type="button"
             onClick={() => setPestana(p)}
-            className={`flex-1 px-1.5 py-2 text-[11px] font-medium capitalize transition ${
+            className={`flex-1 px-2 py-2 text-xs font-medium capitalize transition ${
               pestana === p ? 'bg-surface-alt text-ink' : 'text-ink-muted hover:text-ink'
             }`}
           >

@@ -66,19 +66,19 @@ export function Cabecera({
   const pct = Math.round(resumen.avance * 100)
 
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-stretch gap-x-3.5 gap-y-2 rounded-2xl border border-hairline bg-void-soft px-3.5 py-2.5 shadow-card">
+    <div className="glass-panel pointer-events-auto flex max-w-full flex-wrap items-stretch gap-x-4 gap-y-2 rounded-2xl border border-hairline p-4 shadow-card">
       <div className="flex flex-col" title={senal.titulo}>
-        <span className="text-[11px] font-medium text-ink-muted">Índice</span>
+        <span className="text-xs font-medium text-ink-muted">Índice</span>
         <span className={`font-mono text-xl leading-tight font-semibold tabular-nums ${senal.clase}`}>
           {formatear(resumen.indice)}
         </span>
-        <span className={`text-[11px] ${senal.clase}`}>{senal.texto}</span>
+        <span className={`text-xs ${senal.clase}`}>{senal.texto}</span>
       </div>
 
       <div className="w-px bg-hairline max-[26rem]:hidden" />
 
       <div className="flex min-w-[8.5rem] flex-col justify-center">
-        <span className="text-[11px] font-medium text-ink-muted">
+        <span className="text-xs font-medium text-ink-muted">
           Unidades de crédito
         </span>
         <span className="font-mono text-sm font-semibold text-ink tabular-nums">
@@ -86,7 +86,7 @@ export function Cabecera({
           <span className="font-normal text-ink-faint">/ {resumen.ucTotales}</span>
         </span>
         <div
-          className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-alt"
+          className="mt-2 h-1 overflow-hidden rounded-full bg-surface-alt"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
@@ -113,11 +113,11 @@ export function Cabecera({
             ? 'Ver la lista de lo que puedes inscribir'
             : 'Carga tus notas para saber qué puedes inscribir'
         }
-        className="group flex min-w-[7.5rem] flex-col justify-center rounded-sm px-1.5 text-left transition hover:bg-surface-alt"
+        className="group flex min-w-[7.5rem] flex-col justify-center rounded-lg px-2 text-left transition hover:bg-surface-alt"
       >
         {hayProgreso ? (
           <>
-            <span className="text-[11px] font-medium text-ink-muted">
+            <span className="text-xs font-medium text-ink-muted">
               Inscribible
             </span>
             <span className="font-mono text-sm font-semibold text-amber-700 tabular-nums dark:text-amber-300">
@@ -126,17 +126,17 @@ export function Cabecera({
                 {inscribible.materias === 1 ? 'materia' : 'materias'}
               </span>
             </span>
-            <span className="font-mono text-[10px] text-ink-faint tabular-nums">
+            <span className="font-mono text-xs text-ink-faint tabular-nums">
               {inscribible.uc} U.C. · ver lista →
             </span>
           </>
         ) : (
           <>
-            <span className="text-[11px] font-medium text-ink-muted">
+            <span className="text-xs font-medium text-ink-muted">
               Empieza aquí
             </span>
             <span className="text-sm font-semibold text-accent">Carga tus notas</span>
-            <span className="text-[10px] text-ink-faint">
+            <span className="text-xs text-ink-faint">
               sin ellas no hay índice →
             </span>
           </>

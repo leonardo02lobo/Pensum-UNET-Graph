@@ -38,10 +38,10 @@ function Chip({
   onQuitar: () => void
 }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-full border border-hairline/70 bg-surface-alt py-1 pr-1.5 pl-2.5 text-[11px] font-medium text-ink">
+    <span className="flex items-center gap-1 rounded-full border border-hairline bg-surface-alt py-1 pr-2 pl-3 text-xs font-medium text-ink">
       {color && (
         <span
-          aria-hidden
+          aria-hidden="true"
           className="size-2 shrink-0 rounded-full"
           style={{ backgroundColor: color }}
         />
@@ -75,8 +75,8 @@ export function ChipsFiltro({
   const tokens = leerTokens()
 
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-hairline bg-void-soft px-2.5 py-1.5 shadow-card">
-      <span className="px-0.5 text-[11px] font-medium text-ink-muted">
+    <div className="glass-panel pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-hairline px-3 py-2 shadow-card">
+      <span className="px-1 text-xs font-medium text-ink-muted">
         Filtrando
       </span>
 
@@ -98,13 +98,13 @@ export function ChipsFiltro({
         <button
           type="button"
           onClick={onQuitarTodos}
-          className="rounded-sm px-2 py-1 text-[11px] text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+          className="rounded-lg px-2 py-1 text-xs text-ink-muted transition hover:bg-surface-alt hover:text-ink"
         >
           Limpiar todo
         </button>
       )}
-      <span className="flex items-center gap-1 px-1 text-[10px] text-ink-faint">
-        <kbd className="rounded-sm border border-hairline bg-surface-alt px-1 py-0.5 font-mono">
+      <span className="flex items-center gap-1 px-1 text-xs text-ink-faint">
+        <kbd className="rounded border border-hairline bg-surface-alt px-1 py-0.5 font-mono">
           Esc
         </kbd>
         limpia todo

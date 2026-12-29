@@ -43,6 +43,7 @@ import {
 import { useTamanoVentana } from './useTamanoVentana'
 import { useSincronizacion } from './useSincronizacion'
 import { useMovimientoReducido } from './useMovimientoReducido'
+import { BarraSuperior } from './BarraSuperior'
 import { Buscador } from './Buscador'
 import { Cabecera } from './Cabecera'
 import { Controles } from './Controles'
@@ -51,7 +52,6 @@ import { PanelDetalle } from './PanelDetalle'
 import { Semestres } from './Semestres'
 import { Calculadora, planInicial } from './Calculadora'
 import { Plan } from './Plan'
-import { PestanasVista } from './PestanasVista'
 import { ChipsFiltro } from './ChipsFiltro'
 import { AyudaTeclado } from './AyudaTeclado'
 import { useEnrutado } from './useVista'
@@ -59,7 +59,6 @@ import { sinFiltros, type Direccion } from './direccion'
 import type { PlanEvaluacion } from '../evaluacion/plan'
 import { useTeclado } from './useTeclado'
 import { useTema } from './useTema'
-import { SelectorTema } from './SelectorTema'
 import { Inicio } from './Inicio'
 import { NavMovil } from './NavMovil'
 
@@ -356,6 +355,8 @@ export function App() {
         estados={estados}
         inscribible={inscribible}
         tema={tema}
+        vista={vista}
+        disponibles={vistasDisponibles}
         onAlternarTema={alternarTema}
         onIniciar={(v) => {
           setMostrarInicio(false)
@@ -372,60 +373,74 @@ export function App() {
 
   if (vista === 'plan') {
     return (
-      <div className="relative h-full w-full">
-        <Plan
-          grafo={grafo}
-          estados={estados}
-          resumen={resumen}
-          historial={historial}
-          estadoFiltrado={estadoFiltrado}
-          onFiltrarEstado={setEstadoFiltrado}
-          onRegistrar={registrarIntentos}
-          onVerEnGrafo={puedeGrafo ? verEnGrafo : undefined}
-          onCalcular={calcularMateria}
-          onImportar={setHistorial}
-          sync={sync}
-          aviso={
-            estrecho
-              ? 'El grafo solo está habilitado en escritorio (≥ 1024 px). Mientras tanto, aquí está el pensum como lista.'
-              : null
-          }
+      <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
+        <BarraSuperior
+          vista={vista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+          onIr={irAVista}
+          tema={tema}
+          onAlternarTema={alternarTema}
         />
-        <div className="absolute top-4 right-4">
-          <div className="pointer-events-auto flex items-center gap-2">
-            <SelectorTema tema={tema} onAlternar={alternarTema} />
-            <div className="hidden md:block">
-              <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
-            </div>
-          </div>
-        </div>
-        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+        <main key="plan" className="animate-view-enter min-h-0 flex-1 overflow-hidden">
+          <Plan
+            grafo={grafo}
+            estados={estados}
+            resumen={resumen}
+            historial={historial}
+            estadoFiltrado={estadoFiltrado}
+            onFiltrarEstado={setEstadoFiltrado}
+            onRegistrar={registrarIntentos}
+            onVerEnGrafo={puedeGrafo ? verEnGrafo : undefined}
+            onCalcular={calcularMateria}
+            onImportar={setHistorial}
+            sync={sync}
+            aviso={
+              estrecho
+                ? 'El grafo solo está habilitado en escritorio (≥ 1024 px). Mientras tanto, aquí está el pensum como lista.'
+                : null
+            }
+          />
+        </main>
+        <NavMovil
+          vista={vista}
+          onIr={irAVista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+        />
       </div>
     )
   }
 
   if (vista === 'calculadora') {
     return (
-      <div className="relative h-full w-full">
-        <Calculadora
-          grafo={grafo}
-          planes={planes}
-          onCambiarPlan={(plan) => setPlanes((p) => ({ ...p, [plan.materiaId]: plan }))}
-          materiaId={materiaCalculada}
-          onElegirMateria={elegirMateriaCalculada}
-          intentosDe={(id) => historial[id] ?? []}
-          registradas={registradas}
-          onRegistrar={registrarDefinitiva}
+      <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
+        <BarraSuperior
+          vista={vista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+          onIr={irAVista}
+          tema={tema}
+          onAlternarTema={alternarTema}
         />
-        <div className="absolute top-4 right-4">
-          <div className="pointer-events-auto flex items-center gap-2">
-            <SelectorTema tema={tema} onAlternar={alternarTema} />
-            <div className="hidden md:block">
-              <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
-            </div>
-          </div>
-        </div>
-        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+        <main key="calculadora" className="animate-view-enter min-h-0 flex-1 overflow-hidden">
+          <Calculadora
+            grafo={grafo}
+            planes={planes}
+            onCambiarPlan={(plan) => setPlanes((p) => ({ ...p, [plan.materiaId]: plan }))}
+            materiaId={materiaCalculada}
+            onElegirMateria={elegirMateriaCalculada}
+            intentosDe={(id) => historial[id] ?? []}
+            registradas={registradas}
+            onRegistrar={registrarDefinitiva}
+          />
+        </main>
+        <NavMovil
+          vista={vista}
+          onIr={irAVista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+        />
       </div>
     )
   }
@@ -433,29 +448,57 @@ export function App() {
   if (vista === 'grafo' && modoGrafo === 'semestres') {
     return (
       <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
-        <header className="z-20 border-b border-hairline bg-void-soft px-4 py-2.5 shadow-xs">
-          <div className="mx-auto flex max-w-full flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">
-                UN
-              </div>
-              <div>
-                <h1 className="text-sm font-semibold tracking-tight text-ink">
-                  Pensum · Ingeniería en Informática
-                </h1>
-                <p className="text-[11px] text-ink-muted">
-                  {pensum.meta.universidad.replace(/ \(UNET\)$/, '')} ·{' '}
-                  <span className="font-mono">{grafo.materias.size}</span> materias
-                </p>
-              </div>
-            </div>
+        <BarraSuperior
+          vista={vista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+          onIr={irAVista}
+          tema={tema}
+          onAlternarTema={alternarTema}
+          centro={<Buscador grafo={grafo} estados={estados} onElegir={irA} campoRef={busquedaRef} />}
+        />
 
-            <div className="order-3 w-full md:order-2 md:w-auto">
-              <Buscador grafo={grafo} estados={estados} onElegir={irA} campoRef={busquedaRef} />
-            </div>
-
-            <div className="order-2 ml-auto flex flex-wrap items-center gap-2 md:order-3">
-              <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-void p-1 text-[11px]">
+        <main key="grafo-sem" className="animate-view-enter relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="z-20 border-b border-hairline bg-void-soft/80 px-4 py-2 backdrop-blur-md">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
+              <div className="w-full md:hidden">
+                <Buscador grafo={grafo} estados={estados} onElegir={irA} campoRef={busquedaRef} />
+              </div>
+              <Cabecera
+                resumen={resumen}
+                inscribible={inscribible}
+                hayProgreso={progresoActivo}
+                onVerInscribible={() => {
+                  setEstadoFiltrado(progresoActivo ? 'disponible' : null)
+                  irAVista('plan')
+                }}
+              />
+              <ChipsFiltro
+                sector={sectorFiltrado}
+                estado={estadoFiltrado}
+                semestre={semestreFiltrado}
+                onQuitarSector={() => setSectorFiltrado(null)}
+                onQuitarEstado={() => setEstadoFiltrado(null)}
+                onQuitarSemestre={() => setSemestreFiltrado(null)}
+                onQuitarTodos={() => reemplazar(sinFiltros(direccion))}
+              />
+              <Leyenda
+                colapsadaPorDefecto
+                desplegarAbajo
+                altoMaximo={320}
+                grafo={grafo}
+                historial={historial}
+                resumen={resumen}
+                estados={estados}
+                sectorFiltrado={sectorFiltrado}
+                estadoFiltrado={estadoFiltrado}
+                onFiltrar={setSectorFiltrado}
+                onFiltrarEstado={setEstadoFiltrado}
+                onImportar={setHistorial}
+                sync={sync}
+                onIr={irA}
+              />
+              <div className="ml-auto flex items-center gap-1 rounded-full border border-hairline bg-void p-1 text-xs">
                 {(
                   [
                     ['semestres', 'Semestres'],
@@ -467,7 +510,7 @@ export function App() {
                     key={m}
                     type="button"
                     onClick={() => setModoGrafo(m)}
-                    className={`rounded-full px-2.5 py-1 transition ${
+                    className={`rounded-full px-3 py-1 transition duration-200 active:scale-[0.97] ${
                       modoGrafo === m
                         ? 'bg-accent font-medium text-white'
                         : 'text-ink-muted hover:text-ink'
@@ -477,79 +520,43 @@ export function App() {
                   </button>
                 ))}
               </div>
-              <SelectorTema tema={tema} onAlternar={alternarTema} />
-              <div className="hidden md:block">
-                <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
-              </div>
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-            <Cabecera
-              resumen={resumen}
-              inscribible={inscribible}
-              hayProgreso={progresoActivo}
-              onVerInscribible={() => {
-                setEstadoFiltrado(progresoActivo ? 'disponible' : null)
-                irAVista('plan')
-              }}
-            />
-            <ChipsFiltro
-              sector={sectorFiltrado}
-              estado={estadoFiltrado}
-              semestre={semestreFiltrado}
-              onQuitarSector={() => setSectorFiltrado(null)}
-              onQuitarEstado={() => setEstadoFiltrado(null)}
-              onQuitarSemestre={() => setSemestreFiltrado(null)}
-              onQuitarTodos={() => reemplazar(sinFiltros(direccion))}
-            />
-            <Leyenda
-              colapsadaPorDefecto
-              desplegarAbajo
-              altoMaximo={320}
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <GrafoSemestres
               grafo={grafo}
-              historial={historial}
-              resumen={resumen}
               estados={estados}
+              resaltado={resaltado}
+              seleccion={seleccion}
               sectorFiltrado={sectorFiltrado}
+              semestreFiltrado={semestreFiltrado}
               estadoFiltrado={estadoFiltrado}
-              onFiltrar={setSectorFiltrado}
-              onFiltrarEstado={setEstadoFiltrado}
-              onImportar={setHistorial}
-              sync={sync}
-              onIr={irA}
+              progresoActivo={progresoActivo}
+              onSelect={setSeleccion}
+              onHover={setHover}
             />
+            {materia && (
+              <PanelDetalle
+                grafo={grafo}
+                materia={materia}
+                intentos={historial[materia.id] ?? []}
+                estado={estados.get(materia.id)!}
+                ucAprobadas={resumen.ucAprobadas}
+                onRegistrar={registrarIntentos}
+                onIr={irA}
+                onCerrar={() => setSeleccion(null)}
+                forma={forma}
+              />
+            )}
           </div>
-        </header>
-
-        <div className="relative flex-1 overflow-hidden">
-          <GrafoSemestres
-            grafo={grafo}
-            estados={estados}
-            resaltado={resaltado}
-            seleccion={seleccion}
-            sectorFiltrado={sectorFiltrado}
-            semestreFiltrado={semestreFiltrado}
-            estadoFiltrado={estadoFiltrado}
-            progresoActivo={progresoActivo}
-            onSelect={setSeleccion}
-            onHover={setHover}
-          />
-          {materia && (
-            <PanelDetalle
-              grafo={grafo}
-              materia={materia}
-              intentos={historial[materia.id] ?? []}
-              estado={estados.get(materia.id)!}
-              ucAprobadas={resumen.ucAprobadas}
-              onRegistrar={registrarIntentos}
-              onIr={irA}
-              onCerrar={() => setSeleccion(null)}
-              forma={forma}
-            />
-          )}
-        </div>
-        <NavMovil vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
+        </main>
+        <NavMovil
+          vista={vista}
+          onIr={irAVista}
+          disponibles={vistasDisponibles}
+          onIrInicio={() => setMostrarInicio(true)}
+        />
       </div>
     )
   }
@@ -557,8 +564,17 @@ export function App() {
   const modo3D = modoGrafo === '3d'
 
   return (
-    <div className="relative h-full w-full">
-      {modo3D ? (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
+      <BarraSuperior
+        vista={vista}
+        disponibles={vistasDisponibles}
+        onIrInicio={() => setMostrarInicio(true)}
+        onIr={irAVista}
+        tema={tema}
+        onAlternarTema={alternarTema}
+      />
+      <main key="grafo-canvas" className="animate-view-enter relative min-h-0 flex-1">
+        {modo3D ? (
         <Suspense
           fallback={
             <div className="flex h-full w-full items-center justify-center text-xs text-ink-muted">
@@ -613,7 +629,7 @@ export function App() {
             por debajo del umbral. */}
         <header
           ref={cabeceraRef}
-          className="absolute top-4 left-4 flex flex-col gap-3"
+          className="absolute top-4 left-4 flex flex-col gap-2"
           style={{ maxWidth: `calc(100vw - 2rem)` }}
         >
           <div>
@@ -663,12 +679,10 @@ export function App() {
             <button
               type="button"
               onClick={() => setModoGrafo('semestres')}
-              className="rounded-full border border-hairline bg-void-soft px-3 py-1.5 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
+              className="glass-panel rounded-full border border-hairline px-3 py-2 text-xs font-medium text-ink shadow-card transition duration-200 hover:bg-surface-alt active:scale-[0.97]"
             >
               Vista Semestres
             </button>
-            <SelectorTema tema={tema} onAlternar={alternarTema} />
-            <PestanasVista vista={vista} onIr={irAVista} disponibles={vistasDisponibles} />
           </div>
           <Controles
             onVistaInicial={() => setOrden({ tipo: 'inicial', nonce: (nonce.current += 1) })}
@@ -746,6 +760,7 @@ export function App() {
           />
         )}
       </div>
+      </main>
     </div>
   )
 }

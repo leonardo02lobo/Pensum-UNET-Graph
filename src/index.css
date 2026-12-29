@@ -54,7 +54,47 @@
   --shadow-card-hover: 0 2px 6px rgb(26 25 23 / 0.07), 0 8px 20px rgb(26 25 23 / 0.06);
 }
 
+:root {
+  /* Alias semánticos (Material 3) */
+  --sys-color-surface: var(--color-void-soft);
+  --sys-color-on-surface: var(--color-ink);
+  --sys-color-on-surface-variant: var(--color-ink-muted);
+  --sys-color-primary: var(--color-accent);
+  --sys-color-on-primary: #ffffff;
+
+  /* Escala sistemática de opacidad (Meta FDS / Layered Glassmorphism) */
+  --surface-alpha-05: rgb(255 255 255 / 0.05);
+  --surface-alpha-10: rgb(255 255 255 / 0.1);
+  --surface-alpha-20: rgb(255 255 255 / 0.2);
+  --surface-alpha-40: rgb(255 255 255 / 0.4);
+  --surface-alpha-80: rgb(255 255 255 / 0.82);
+
+  /* Cuadrícula base 8pt */
+  --space-unit: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Curvas de animación */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root[data-theme="dark"] {
+  --sys-color-surface: var(--color-void-soft);
+  --sys-color-on-surface: var(--color-ink);
+  --sys-color-on-surface-variant: var(--color-ink-muted);
+  --sys-color-primary: var(--color-accent);
+  --sys-color-on-primary: #0f172a;
+
+  --surface-alpha-05: rgb(26 29 36 / 0.05);
+  --surface-alpha-10: rgb(26 29 36 / 0.1);
+  --surface-alpha-20: rgb(26 29 36 / 0.2);
+  --surface-alpha-40: rgb(26 29 36 / 0.4);
+  --surface-alpha-80: rgb(26 29 36 / 0.82);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 4px 12px rgb(0 0 0 / 0.22);
   --shadow-card-hover: 0 4px 10px rgb(0 0 0 / 0.36), 0 10px 24px rgb(0 0 0 / 0.28);
   --color-sector-matematica: #d49e4c;
@@ -117,4 +157,77 @@ body {
   color: var(--color-ink);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Vidrio en capas con fallback sólido para islas flotantes sobre el grafo. */
+.glass-panel {
+  background-color: var(--color-void-soft);
+}
+
+@supports (backdrop-filter: blur(16px)) {
+  .glass-panel {
+    background-color: var(--surface-alpha-80);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes panel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-view-enter {
+  animation: view-enter 280ms var(--ease-spring) both;
+}
+
+.animate-panel-in {
+  animation: panel-slide-in 260ms var(--ease-spring) both;
+}
+
+.animate-sheet-up {
+  animation: sheet-slide-up 260ms var(--ease-spring) both;
+}
+
+.animate-pop-in {
+  animation: pop-in 180ms var(--ease-snappy) both;
 }
