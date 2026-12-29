@@ -1,0 +1,3 @@
+[submodule "ai-dev-core"]
+	path = ai-dev-core
+	url = git@github.com:leonardo02lobo/ai-dev-core.git
