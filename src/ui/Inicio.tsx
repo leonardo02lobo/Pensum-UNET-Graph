@@ -8,8 +8,9 @@ import { NOMBRE_ESTADO, type EstadoMateria } from '../progreso/estados'
 import type { Resumen, Umbral } from '../progreso/indice'
 import { esMateriaVisible } from '../progreso/restricciones'
 import { NOMBRE_SECTOR, colorDeSector, leerTokens } from '../view/tokens'
+import { BarraSuperior } from './BarraSuperior'
 import { Buscador } from './Buscador'
-import { SelectorTema } from './SelectorTema'
+import { NavMovil } from './NavMovil'
 import type { Tema } from './useTema'
 import type { Vista } from './useVista'
 
@@ -19,6 +20,8 @@ interface Props {
   readonly estados: ReadonlyMap<string, EstadoMateria>
   readonly inscribible: { readonly materias: number; readonly uc: number }
   readonly tema: Tema
+  readonly vista: Vista
+  readonly disponibles: readonly Vista[]
   readonly onAlternarTema: () => void
   readonly onIniciar: (vista: Vista) => void
   readonly onVerMateria: (id: string) => void
@@ -48,6 +51,8 @@ export function Inicio({
   estados,
   inscribible,
   tema,
+  vista,
+  disponibles,
   onAlternarTema,
   onIniciar,
   onVerMateria,
@@ -82,24 +87,31 @@ export function Inicio({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-void text-ink">
-      {/* Barra superior estilo Google / Workspace */}
-      <header className="sticky top-0 z-20 border-b border-hairline bg-void-soft px-4 py-2.5 shadow-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-accent font-mono text-xs font-bold text-white">
-              UN
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold tracking-tight text-ink">
-                Pensum UNET Graph
-              </span>
-              <span className="hidden rounded-full border border-hairline bg-surface-alt px-2.5 py-0.5 text-[11px] font-medium text-ink-muted sm:inline-block">
-                Ing. Informática
-              </span>
-            </div>
-          </div>
+      <BarraSuperior
+        vista={vista}
+        disponibles={disponibles}
+        inicioActivo
+        onIrInicio={() => {}}
+        onIr={onIniciar}
+        tema={tema}
+        onAlternarTema={onAlternarTema}
+        centro={
+          <Buscador
+            grafo={grafo}
+            estados={estados}
+            onElegir={(id) => {
+              setSeleccionadaId(id)
+              setFiltro('todas')
+              setSemestreFiltro(null)
+            }}
+          />
+        }
+      />
 
-          <div className="order-3 w-full md:order-2 md:mx-auto md:w-auto md:flex-1 md:max-w-md">
+      {/* Contenido desplazable */}
+      <main className="animate-view-enter flex-1 overflow-y-auto px-4 pt-4 pb-24 md:pb-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6">
+          <div className="md:hidden">
             <Buscador
               grafo={grafo}
               estados={estados}
@@ -110,48 +122,8 @@ export function Inicio({
               }}
             />
           </div>
-
-          <div className="order-2 ml-auto flex items-center gap-2 md:order-3">
-            <SelectorTema tema={tema} onAlternar={onAlternarTema} />
-            <div className="hidden items-center gap-0.5 rounded-full border border-hairline bg-void p-1 md:flex">
-              <button
-                type="button"
-                aria-current="page"
-                className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-white"
-              >
-                Inicio
-              </button>
-              <button
-                type="button"
-                onClick={() => onIniciar('grafo')}
-                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
-              >
-                Grafo
-              </button>
-              <button
-                type="button"
-                onClick={() => onIniciar('plan')}
-                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
-              >
-                Plan
-              </button>
-              <button
-                type="button"
-                onClick={() => onIniciar('calculadora')}
-                className="rounded-full px-3.5 py-1 text-xs text-ink-muted transition hover:text-ink"
-              >
-                Calculadora
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Contenido desplazable */}
-      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-24 md:pb-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5">
           {/* Carril de filtros estilo YouTube */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2">
             {(
               [
                 ['todas', 'Todas'],
@@ -164,7 +136,7 @@ export function Inicio({
                 key={clave}
                 type="button"
                 onClick={() => setFiltro(clave)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition ${
                   filtro === clave
                     ? 'border-accent bg-accent text-white'
                     : 'border-hairline bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
@@ -174,14 +146,14 @@ export function Inicio({
               </button>
             ))}
 
-            <div className="mx-1 h-5 w-px shrink-0 bg-hairline" />
+            <div className="mx-1 h-4 w-px shrink-0 bg-hairline" />
 
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSemestreFiltro(semestreFiltro === s ? null : s)}
-                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition ${
+                className={`shrink-0 rounded-full border px-3 py-2 text-xs transition ${
                   semestreFiltro === s
                     ? 'border-accent bg-accent font-medium text-white'
                     : 'border-hairline bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
@@ -192,17 +164,36 @@ export function Inicio({
             ))}
           </div>
 
-          {/* Fila de 3 tarjetas KPI */}
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
+          {/* Jerarquía estricta: 1 protagonista (Avance / Siguiente paso) + 2 KPIs secundarios */}
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <button
+              type="button"
+              onClick={() => setFiltro(filtro === 'disponible' ? 'todas' : 'disponible')}
+              className="flex flex-col justify-between rounded-2xl border border-hairline bg-void-soft p-6 text-left shadow-card transition hover:shadow-card-hover lg:col-span-6"
+            >
+              <div className="flex w-full items-center justify-between text-xs text-ink-muted">
+                <span className="font-medium">Materias disponibles para inscribir</span>
+                <span className="rounded-full bg-accent/10 px-3 py-1 font-mono text-xs font-medium text-accent">
+                  {inscribible.uc} U.C.
+                </span>
+              </div>
+              <p className="mt-4 font-mono text-2xl font-bold text-ink tabular-nums sm:text-3xl">
+                {inscribible.materias} habilitadas
+              </p>
+              <p className="mt-2 text-xs font-medium text-accent">
+                {filtro === 'disponible' ? 'Mostrar todas las materias →' : 'Filtrar disponibles ahora →'}
+              </p>
+            </button>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-hairline bg-void-soft p-4 shadow-card lg:col-span-3">
               <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span>Progreso de Carrera</span>
                 <span className="font-mono text-ink-faint">
                   {resumen.ucAprobadas} / {resumen.ucTotales} U.C.
                 </span>
               </div>
-              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">{pct}%</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-alt">
+              <p className="mt-2 font-mono text-xl font-bold text-ink tabular-nums">{pct}%</p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-alt">
                 <div
                   className="h-full rounded-full bg-accent transition-[width] duration-300"
                   style={{ width: `${pct}%` }}
@@ -210,42 +201,23 @@ export function Inicio({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
+            <div className="flex flex-col justify-between rounded-2xl border border-hairline bg-void-soft p-4 shadow-card lg:col-span-3">
               <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span>Índice Académico</span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   {ETIQUETA_UMBRAL[resumen.umbral]}
                 </span>
               </div>
-              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">
+              <p className="mt-2 font-mono text-xl font-bold text-ink tabular-nums">
                 {indiceTxt}{' '}
                 <span className="text-sm font-normal text-ink-faint">/ 9,00</span>
               </p>
               <p className="mt-2 text-xs text-ink-muted">Escala oficial UNET (1–9 pts)</p>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setFiltro(filtro === 'disponible' ? 'todas' : 'disponible')}
-              className="flex flex-col rounded-2xl border border-hairline bg-void-soft p-4 text-left shadow-card transition hover:shadow-card-hover"
-            >
-              <div className="flex w-full items-center justify-between text-xs text-ink-muted">
-                <span>Materias Disponibles</span>
-                <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent">
-                  {inscribible.uc} U.C.
-                </span>
-              </div>
-              <p className="mt-2 font-mono text-2xl font-bold text-ink tabular-nums">
-                {inscribible.materias} habilitadas
-              </p>
-              <p className="mt-2 text-xs text-accent">
-                {filtro === 'disponible' ? 'Mostrar todas →' : 'Filtrar disponibles →'}
-              </p>
-            </button>
           </section>
 
           {/* Workspace principal 70 / 30 */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="flex flex-col gap-5 lg:col-span-8">
               {/* Tarjeta resumen del Grafo interactivo */}
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
@@ -267,8 +239,8 @@ export function Inicio({
                 </button>
               </div>
 
-              {/* Grilla de tarjetas de materia estilo Facebook / Google */}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {/* Grilla de tarjetas de materia */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {materiasFiltradas.slice(0, 16).map((m) => {
                   const estado = estados.get(m.id)!
                   const color =
@@ -279,67 +251,67 @@ export function Inicio({
                   return (
                     <article
                       key={m.id}
-                      className={`flex flex-col overflow-hidden rounded-2xl border bg-void-soft shadow-card transition hover:shadow-card-hover ${
+                      className={`flex flex-col overflow-hidden rounded-2xl border bg-void-soft shadow-card transition duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-card-hover ${
                         activa ? 'border-accent ring-1 ring-accent/30' : 'border-hairline'
                       }`}
                     >
                       <div
-                        aria-hidden
+                        aria-hidden="true"
                         className="h-1 w-full shrink-0"
                         style={{ backgroundColor: color }}
                       />
-                      <div className="flex flex-1 flex-col gap-2.5 p-4">
+                      <div className="flex flex-1 flex-col gap-2 p-4">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="font-mono text-[11px] text-ink-muted">
+                            <p className="font-mono text-xs text-ink-muted">
                               {m.codigo ?? 'S/C'} · Semestre {m.semestre} · {m.uc} UC
                             </p>
-                            <h3 className="mt-0.5 text-sm font-semibold text-ink">
+                            <h3 className="mt-1 text-sm font-semibold text-ink">
                               {m.nombre}
                             </h3>
                           </div>
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
+                            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${CLASE_ESTADO[estado]}`}
                           >
                             {NOMBRE_ESTADO[estado]}
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] text-ink-faint">Prerrequisitos:</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs text-ink-faint">Prerrequisitos:</span>
                           {prels.length === 0 ? (
-                            <span className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] text-ink-muted">
+                            <span className="rounded-full bg-surface-alt px-2 py-1 text-xs text-ink-muted">
                               Ninguno
                             </span>
                           ) : (
                             prels.slice(0, 2).map((pid) => (
                               <span
                                 key={pid}
-                                className="rounded-full bg-surface-alt px-2 py-0.5 text-[11px] text-ink-muted"
+                                className="rounded-full bg-surface-alt px-2 py-1 text-xs text-ink-muted"
                               >
                                 {grafo.materias.get(pid)?.nombre}
                               </span>
                             ))
                           )}
                           {prels.length > 2 && (
-                            <span className="text-[11px] text-ink-faint">
+                            <span className="text-xs text-ink-faint">
                               +{prels.length - 2}
                             </span>
                           )}
                         </div>
 
-                        <div className="mt-auto flex items-center justify-between border-t border-hairline/70 pt-2.5">
+                        <div className="mt-auto flex items-center justify-between border-t border-hairline pt-2">
                           <button
                             type="button"
                             onClick={() => onVerMateria(m.id)}
-                            className="rounded-full px-2.5 py-1 text-xs font-medium text-accent transition hover:bg-surface-alt"
+                            className="rounded-full px-3 py-1 text-xs font-medium text-accent transition hover:bg-surface-alt"
                           >
                             Ver en Grafo
                           </button>
                           <button
                             type="button"
                             onClick={() => setSeleccionadaId(m.id)}
-                            className="rounded-full px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:bg-surface-alt hover:text-ink"
+                            className="rounded-full px-3 py-1 text-xs font-medium text-ink-muted transition hover:bg-surface-alt hover:text-ink"
                           >
                             Inspeccionar
                           </button>
@@ -355,7 +327,7 @@ export function Inicio({
                   <button
                     type="button"
                     onClick={() => onIniciar('plan')}
-                    className="rounded-full border border-hairline bg-void-soft px-5 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
+                    className="rounded-full border border-hairline bg-void-soft px-4 py-2 text-xs font-medium text-ink shadow-card transition hover:bg-surface-alt"
                   >
                     Ver las {materiasFiltradas.length} materias en Plan →
                   </button>
@@ -368,7 +340,7 @@ export function Inicio({
               <aside className="lg:col-span-4">
                 <div className="sticky top-4 overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card">
                   <div
-                    aria-hidden
+                    aria-hidden="true"
                     className="h-1 w-full"
                     style={{
                       backgroundColor:
@@ -380,27 +352,24 @@ export function Inicio({
                   <div className="flex flex-col gap-4 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
-                          Inspector de Materia
-                        </span>
-                        <h3 className="mt-0.5 text-base font-semibold text-ink">
+                        <h3 className="text-base font-semibold text-ink">
                           {seleccion.nombre}
                         </h3>
-                        <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                        <p className="mt-1 font-mono text-xs text-ink-muted">
                           {seleccion.codigo ?? 'S/C'} · Semestre {seleccion.semestre} ·{' '}
                           {seleccion.uc} UC
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estados.get(seleccion.id)!]}`}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${CLASE_ESTADO[estados.get(seleccion.id)!]}`}
                       >
                         {NOMBRE_ESTADO[estados.get(seleccion.id)!]}
                       </span>
                     </div>
 
                     <div className="rounded-xl border border-hairline bg-void p-3">
-                      <p className="text-[11px] font-medium text-ink-muted">Sector</p>
-                      <p className="mt-0.5 text-xs font-medium text-ink">
+                      <p className="text-xs font-medium text-ink-muted">Sector</p>
+                      <p className="mt-1 text-xs font-medium text-ink">
                         {seleccion.sector === null
                           ? 'Órbita libre'
                           : NOMBRE_SECTOR[seleccion.sector]}
@@ -408,8 +377,8 @@ export function Inicio({
                     </div>
 
                     <div>
-                      <p className="text-[11px] font-medium text-ink-muted">Prerrequisitos</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <p className="text-xs font-medium text-ink-muted">Prerrequisitos</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
                         {prelaciones.length === 0 ? (
                           <span className="text-xs text-ink-faint">Sin prerrequisitos</span>
                         ) : (
@@ -418,7 +387,7 @@ export function Inicio({
                               key={pid}
                               type="button"
                               onClick={() => setSeleccionadaId(pid)}
-                              className="rounded-full border border-hairline bg-surface-alt px-2.5 py-1 text-xs text-ink transition hover:border-accent"
+                              className="rounded-full border border-hairline bg-surface-alt px-3 py-1 text-xs text-ink transition hover:border-accent"
                             >
                               {grafo.materias.get(pid)?.nombre}
                             </button>
@@ -428,8 +397,8 @@ export function Inicio({
                     </div>
 
                     <div>
-                      <p className="text-[11px] font-medium text-ink-muted">Desbloquea</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <p className="text-xs font-medium text-ink-muted">Desbloquea</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
                         {desbloquea.length === 0 ? (
                           <span className="text-xs text-ink-faint">
                             No desbloquea otras materias
@@ -440,7 +409,7 @@ export function Inicio({
                               key={did}
                               type="button"
                               onClick={() => setSeleccionadaId(did)}
-                              className="rounded-full border border-hairline bg-void px-2.5 py-1 text-xs text-ink-muted transition hover:border-accent hover:text-ink"
+                              className="rounded-full border border-hairline bg-void px-3 py-1 text-xs text-ink-muted transition hover:border-accent hover:text-ink"
                             >
                               {grafo.materias.get(did)?.nombre}
                             </button>
@@ -449,20 +418,13 @@ export function Inicio({
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 border-t border-hairline pt-3">
+                    <div className="border-t border-hairline pt-3">
                       <button
                         type="button"
                         onClick={() => onVerMateria(seleccion.id)}
                         className="w-full rounded-full bg-accent px-4 py-2 text-xs font-medium text-white shadow-xs transition hover:opacity-90"
                       >
                         Abrir y Calificar en Grafo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onIniciar('plan')}
-                        className="w-full rounded-full border border-hairline bg-void px-4 py-2 text-xs font-medium text-ink transition hover:bg-surface-alt"
-                      >
-                        Ir a Plan de Estudio
                       </button>
                     </div>
                   </div>
@@ -473,35 +435,13 @@ export function Inicio({
         </div>
       </main>
 
-      {/* Barra inferior móvil */}
-      <nav
-        aria-label="Navegación principal móvil"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-hairline bg-void-soft/95 px-2 py-1.5 backdrop-blur-sm md:hidden"
-      >
-        <button
-          type="button"
-          aria-current="page"
-          className="flex flex-1 flex-col items-center gap-0.5 py-0.5 text-[11px] font-medium text-ink"
-        >
-          <span className="rounded-full bg-accent/15 px-4 py-1 text-accent">Inicio</span>
-        </button>
-        {(
-          [
-            ['grafo', 'Grafo'],
-            ['plan', 'Plan'],
-            ['calculadora', 'Calc'],
-          ] as const
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => onIniciar(v)}
-            className="flex flex-1 flex-col items-center gap-0.5 py-0.5 text-[11px] text-ink-muted"
-          >
-            <span className="rounded-full px-4 py-1">{label}</span>
-          </button>
-        ))}
-      </nav>
+      <NavMovil
+        vista={vista}
+        onIr={onIniciar}
+        disponibles={disponibles}
+        inicioActivo
+        onIrInicio={() => {}}
+      />
     </div>
   )
 }

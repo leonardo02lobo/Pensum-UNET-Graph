@@ -129,10 +129,10 @@ export function Plan({
 
   return (
     <div className="h-full w-full overflow-y-auto">
-      <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-6 pb-24 md:pb-8">
-        <header className="flex flex-wrap items-baseline justify-between gap-3">
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 pb-24 md:pb-8">
+        <header className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
-            <h1 className="text-base font-semibold tracking-tight text-ink">
+            <h1 className="text-lg font-semibold tracking-tight text-ink">
               Plan · Ingeniería en Informática
             </h1>
             <p className="text-xs text-ink-muted">
@@ -145,13 +145,13 @@ export function Plan({
         </header>
 
         {aviso && (
-          <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-600/30 bg-amber-500/10 px-3 py-2">
-            <p className="flex-1 text-[12px] text-amber-800 dark:text-amber-200">{aviso}</p>
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-600/30 bg-amber-500/10 px-4 py-2">
+            <p className="flex-1 text-xs text-amber-800 dark:text-amber-200">{aviso}</p>
             {onVerGrafoIgual && (
               <button
                 type="button"
                 onClick={onVerGrafoIgual}
-                className="shrink-0 rounded-sm border border-amber-600/40 px-2 py-1 text-[11px] font-medium text-amber-800 transition hover:bg-amber-500/15 dark:text-amber-200"
+                className="shrink-0 rounded-lg border border-amber-600/40 px-2 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-500/15 dark:text-amber-200"
               >
                 Verlo igual →
               </button>
@@ -162,7 +162,7 @@ export function Plan({
         {onImportar && (
           <section
             aria-label="Respaldo y sincronización"
-            className="rounded-2xl border border-hairline bg-void-soft px-3.5 py-2.5 shadow-card"
+            className="rounded-2xl border border-hairline bg-void-soft p-4 shadow-card"
           >
             <button
               type="button"
@@ -172,7 +172,7 @@ export function Plan({
             >
               <span className="flex items-center gap-2 text-xs font-medium text-ink">
                 <svg
-                  aria-hidden
+                  aria-hidden="true"
                   viewBox="0 0 20 20"
                   fill="none"
                   stroke="currentColor"
@@ -195,7 +195,7 @@ export function Plan({
               <span className="flex items-center gap-2">
                 {sync?.activo ? (
                   <span
-                    className={`flex items-center gap-1.5 font-mono text-[10px] ${
+                    className={`flex items-center gap-2 font-mono text-xs ${
                       sync.estado === 'error'
                         ? 'text-rose-700 dark:text-rose-300'
                         : sync.estado === 'sincronizando'
@@ -204,7 +204,7 @@ export function Plan({
                     }`}
                   >
                     <span
-                      className={`size-1.5 rounded-full ${
+                      className={`size-2 rounded-full ${
                         sync.estado === 'error'
                           ? 'bg-rose-500'
                           : sync.estado === 'sincronizando'
@@ -219,10 +219,10 @@ export function Plan({
                         : 'sincronizado'}
                   </span>
                 ) : (
-                  <span className="font-mono text-[10px] text-ink-faint">Solo local</span>
+                  <span className="font-mono text-xs text-ink-faint">Solo local</span>
                 )}
                 <svg
-                  aria-hidden
+                  aria-hidden="true"
                   viewBox="0 0 20 20"
                   fill="none"
                   stroke="currentColor"
@@ -236,14 +236,14 @@ export function Plan({
               </span>
             </button>
             {respaldoAbierto && (
-              <div className="mt-2.5 border-t border-hairline pt-2">
+              <div className="mt-4 border-t border-hairline pt-2">
                 <Respaldo historial={historial} onImportar={onImportar} sync={sync} />
               </div>
             )}
           </section>
         )}
 
-        <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-void-soft p-3.5 shadow-card">
+        <div className="flex flex-col gap-4 rounded-2xl border border-hairline bg-void-soft p-4 shadow-card">
           <div className="relative flex items-center">
             <svg
               aria-hidden

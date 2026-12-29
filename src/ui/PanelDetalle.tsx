@@ -77,8 +77,8 @@ function Enlaces({
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-1.5">
-      <h3 className="text-[11px] font-medium text-ink-muted">
+    <section className="flex flex-col gap-2">
+      <h3 className="text-xs font-medium text-ink-muted">
         {titulo}
       </h3>
       {children}
@@ -107,15 +107,18 @@ export function PanelDetalle({
 
   return (
     <aside
+      aria-label={`Detalle de ${materia.nombre}`}
       // Como hoja deja ver la escena por encima: un panel que tapa el grafo
       // que está explicando no explica nada.
-      className={`pointer-events-auto absolute z-40 flex flex-col overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card ${
-        forma === 'lateral' ? 'top-4 right-4 bottom-4' : 'right-4 bottom-4 left-4'
+      className={`glass-panel pointer-events-auto absolute z-40 flex flex-col overflow-hidden rounded-2xl border border-hairline shadow-card ${
+        forma === 'lateral'
+          ? 'animate-panel-in top-4 right-4 bottom-4'
+          : 'animate-sheet-up right-4 bottom-4 left-4 pb-[env(safe-area-inset-bottom)]'
       }`}
       style={
         forma === 'lateral'
           ? { width: ANCHO_PANEL, maxWidth: `calc(100vw - ${MARGEN_PANEL * 2}px)` }
-          : { maxHeight: `${FRACCION_ALTO_HOJA * 100}vh` }
+          : { maxHeight: `${FRACCION_ALTO_HOJA * 100}dvh` }
       }
     >
       <div aria-hidden className="h-1 w-full shrink-0" style={{ backgroundColor: color }} />
@@ -141,25 +144,25 @@ export function PanelDetalle({
         </button>
       </header>
 
-      <div className="flex flex-col gap-5 overflow-y-auto p-4">
+      <div className="flex flex-col gap-4 overflow-y-auto p-4">
         <span
-          className={`self-start rounded px-2 py-0.5 text-[11px] font-medium ${CLASE_ESTADO[estado]}`}
+          className={`self-start rounded-full px-3 py-1 text-xs font-medium ${CLASE_ESTADO[estado]}`}
         >
           {NOMBRE_ESTADO[estado]}
         </span>
 
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-sm border border-hairline bg-surface-alt/50 px-2 py-2">
-            <dt className="text-[10px] font-medium text-ink-muted">Créditos</dt>
-            <dd className="mt-0.5 font-mono text-lg font-semibold text-ink">{materia.uc}</dd>
+          <div className="rounded-xl border border-hairline bg-surface-alt/50 p-2">
+            <dt className="text-xs font-medium text-ink-muted">Créditos</dt>
+            <dd className="mt-1 font-mono text-lg font-semibold text-ink">{materia.uc}</dd>
           </div>
-          <div className="rounded-sm border border-hairline bg-surface-alt/50 px-2 py-2">
-            <dt className="text-[10px] font-medium text-ink-muted">Horas</dt>
-            <dd className="mt-0.5 font-mono text-lg font-semibold text-ink">{horas ?? '—'}</dd>
+          <div className="rounded-xl border border-hairline bg-surface-alt/50 p-2">
+            <dt className="text-xs font-medium text-ink-muted">Horas</dt>
+            <dd className="mt-1 font-mono text-lg font-semibold text-ink">{horas ?? '—'}</dd>
           </div>
-          <div className="rounded-sm border border-hairline bg-surface-alt/50 px-2 py-2">
-            <dt className="text-[10px] font-medium text-ink-muted">Sector</dt>
-            <dd className="mt-1 text-[11px] leading-tight font-medium text-ink">
+          <div className="rounded-xl border border-hairline bg-surface-alt/50 p-2">
+            <dt className="text-xs font-medium text-ink-muted">Sector</dt>
+            <dd className="mt-1 text-xs leading-tight font-medium text-ink">
               {materia.sector === null ? 'Órbita libre' : NOMBRE_SECTOR[materia.sector]}
             </dd>
           </div>
@@ -169,7 +172,7 @@ export function PanelDetalle({
           (materia.horas.teoria > 0 ||
             materia.horas.practica > 0 ||
             materia.horas.lab > 0) && (
-            <p className="-mt-3 text-center font-mono text-[11px] text-ink-faint">
+            <p className="-mt-2 text-center font-mono text-xs text-ink-faint">
               {materia.horas.teoria} teoría · {materia.horas.practica} práctica ·{' '}
               {materia.horas.lab} laboratorio
             </p>
@@ -177,13 +180,13 @@ export function PanelDetalle({
 
         {compuerta && (
           <div
-            className={`rounded-sm border px-3 py-2.5 ${
+            className={`rounded-xl border p-3 ${
               compuerta.cumplida
                 ? 'border-emerald-600/30 bg-emerald-500/10'
                 : 'border-hairline bg-surface-alt/60'
             }`}
           >
-            <p className="text-[11px] font-medium text-ink-muted">
+            <p className="text-xs font-medium text-ink-muted">
               Compuerta por créditos
             </p>
             <p className="mt-1 text-sm text-ink">
@@ -194,7 +197,7 @@ export function PanelDetalle({
               )}
               .
             </p>
-            <p className="mt-1 text-[12px]">
+            <p className="mt-1 text-xs">
               {compuerta.cumplida ? (
                 <span className="text-emerald-700 dark:text-emerald-300">
                   Cumplida · llevas {ucAprobadas} U.C.

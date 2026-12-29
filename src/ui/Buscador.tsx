@@ -36,15 +36,15 @@ export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
   const c = useComboMaterias(grafo, onElegir, campoRef, esVisible)
 
   return (
-    <div className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)]">
+    <div role="search" className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)]">
       <div className="relative flex items-center">
         <svg
-          aria-hidden
+          aria-hidden="true"
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
           strokeWidth={1.75}
-          className="pointer-events-none absolute left-3.5 size-4 text-ink-faint"
+          className="pointer-events-none absolute left-3 size-4 text-ink-faint"
         >
           <circle cx="9" cy="9" r="5.5" />
           <path strokeLinecap="round" d="m13.5 13.5 3.5 3.5" />
@@ -53,7 +53,7 @@ export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
           {...propsDelCampo(c)}
           placeholder="Buscar materia o código…   /"
           aria-label="Buscar materia o código. Atajo: barra inclinada"
-          className="w-full rounded-full border border-hairline bg-void-soft py-2 pr-4 pl-10 text-sm text-ink shadow-card placeholder:text-ink-faint transition focus:border-accent"
+          className="glass-panel w-full rounded-full border border-hairline py-2 pr-4 pl-10 text-sm text-ink shadow-card placeholder:text-ink-faint transition focus:border-accent"
         />
       </div>
 
@@ -62,9 +62,9 @@ export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
       </p>
 
       {c.abierta && (
-        <div className="mt-2 overflow-hidden rounded-2xl border border-hairline bg-void-soft shadow-card">
+        <div className="glass-panel animate-pop-in mt-2 overflow-hidden rounded-2xl border border-hairline shadow-card">
           {c.resultados.length === 0 ? (
-            <p className="px-3 py-2.5 text-sm text-ink-muted">
+            <p className="px-4 py-2 text-sm text-ink-muted">
               Ninguna materia coincide con «{c.texto.trim()}».
             </p>
           ) : (
@@ -79,7 +79,7 @@ export function Buscador({ grafo, estados, onElegir, campoRef }: Props) {
                   // vez peleándose por decir cuál se elegiría.
                   onMouseEnter={() => c.setActivo(i)}
                   onClick={() => c.elegir(m.id)}
-                  className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition ${
+                  className={`flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left transition ${
                     i === c.activo ? 'bg-surface-alt' : ''
                   }`}
                 >

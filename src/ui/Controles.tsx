@@ -23,10 +23,10 @@ function Boton({
       title={titulo}
       aria-label={titulo}
       aria-pressed={activo}
-      className={`flex size-9 items-center justify-center rounded-full border border-hairline shadow-card transition ${
+      className={`flex size-10 items-center justify-center rounded-full border border-hairline shadow-card transition ${
         activo
           ? 'bg-accent font-semibold text-white'
-          : 'bg-void-soft text-ink-muted hover:bg-surface-alt hover:text-ink'
+          : 'glass-panel text-ink-muted hover:bg-surface-alt hover:text-ink'
       }`}
     >
       {children}
@@ -37,7 +37,7 @@ function Boton({
 /** Controles del grafo (ajustar encuadre, reagitar en 2D y alternar 2D / 3D). */
 export function Controles({ onVistaInicial, onReagitar, modo3D, onAlternar3D }: Props) {
   return (
-    <div className="pointer-events-auto flex flex-col gap-1.5">
+    <div className="pointer-events-auto flex flex-col gap-2">
       <Boton titulo="Centrar y ajustar el grafo" onClick={onVistaInicial}>
         <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M3 10a7 7 0 1 1 2.3 5.2" strokeLinecap="round" />
@@ -59,7 +59,7 @@ export function Controles({ onVistaInicial, onReagitar, modo3D, onAlternar3D }: 
         titulo={modo3D ? 'Cambiar a vista 2D' : 'Cambiar a vista 3D'}
         onClick={onAlternar3D}
       >
-        <span className="font-mono text-[11px]">{modo3D ? '3D' : '2D'}</span>
+        <span className="font-mono text-xs">{modo3D ? '3D' : '2D'}</span>
       </Boton>
     </div>
   )

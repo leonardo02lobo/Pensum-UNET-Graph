@@ -6,6 +6,8 @@ interface Props {
   /** Vistas ofrecidas. Sin WebGL el grafo no se ofrece: una pestaña que al
    *  pulsarla no lleva a ninguna parte es peor que no tenerla. */
   readonly disponibles?: readonly Vista[]
+  readonly inicioActivo?: boolean
+  readonly onIrInicio?: () => void
 }
 
 const ETIQUETA: Readonly<Record<Vista, string>> = {
@@ -17,24 +19,50 @@ const ETIQUETA: Readonly<Record<Vista, string>> = {
 const TODAS = Object.keys(ETIQUETA) as Vista[]
 
 /** Conmutación entre las vistas, visible en todas. */
-export function PestanasVista({ vista, onIr, disponibles = TODAS }: Props) {
+export function PestanasVista({
+  vista,
+  onIr,
+  disponibles = TODAS,
+  inicioActivo = false,
+  onIrInicio,
+}: Props) {
   return (
-    <div className="pointer-events-auto flex gap-0.5 rounded-full border border-hairline bg-void-soft p-1 shadow-card">
-      {TODAS.filter((v) => disponibles.includes(v)).map((v) => (
+    <nav
+      aria-label="Vistas principales"
+      className="pointer-events-auto flex gap-1 rounded-full border border-hairline glass-panel p-1 shadow-card"
+    >
+      {onIrInicio && (
         <button
-          key={v}
           type="button"
-          onClick={() => onIr(v)}
-          aria-current={vista === v ? 'page' : undefined}
-          className={`rounded-full px-3.5 py-1 text-xs transition ${
-            vista === v
-              ? 'bg-accent font-medium text-white shadow-xs'
+          onClick={onIrInicio}
+          aria-current={inicioActivo ? 'page' : undefined}
+          className={`rounded-full px-4 py-1 text-xs transition duration-200 active:scale-[0.97] ${
+            inicioActivo
+              ? 'bg-accent font-semibold text-white shadow-xs'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          {ETIQUETA[v]}
+          Inicio
         </button>
-      ))}
-    </div>
+      )}
+      {TODAS.filter((v) => disponibles.includes(v)).map((v) => {
+        const activa = !inicioActivo && vista === v
+        return (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onIr(v)}
+            aria-current={activa ? 'page' : undefined}
+            className={`rounded-full px-4 py-1 text-xs transition duration-200 active:scale-[0.97] ${
+              activa
+                ? 'bg-accent font-semibold text-white shadow-xs'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {ETIQUETA[v]}
+          </button>
+        )
+      })}
+    </nav>
   )
 }
