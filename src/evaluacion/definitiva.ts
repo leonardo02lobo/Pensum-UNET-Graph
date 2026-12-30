@@ -1,86 +1,26 @@
-import { NOTA_MAXIMA, NOTA_MINIMA } from '../data/tablaConversion'
+import { NOTA_MAXIMA, NOTA_MINIMA, notaDePorcentaje } from '../data/tablaConversion'
 import {
-  estaPendiente,
+  MAX_PARCIALES,
+  MIN_PARCIALES,
+  estaEvaluado,
   sumaDePonderaciones,
-  type Parcial,
   type PlanEvaluacion,
 } from './plan'
 
 /**
- * Cálculo de la calificación definitiva (C-3, Art. 39, 40 y 41).
+ * Cálculo de equivalencia 1–9 a partir de parciales evaluados del 1 al 100.
  *
- * Puro: sin React, sin DOM, probable en Node.
- *
- * La cadena que fija la norma:
- *
- *   nota del parcial (1,0–9,0)
- *        │  Art. 40 → × ponderación, aproximando a dos decimales
- *   aporte ponderado
- *        │  Art. 41 → Σ; cincuenta o más centésimas suben
- *   definitiva (entero 1–9, Art. 39)
+ * Puro: sin React, sin DOM.
+ * Solo calcula cuando el plan tiene entre 1 y 4 parciales, todos tienen nota
+ * y sus porcentajes suman exactamente 100 %.
  */
 
-/** Calificación mínima aprobatoria (Art. 39). */
+/** Calificación mínima aprobatoria en escala UNET (1–9). */
 export const DEFINITIVA_APROBATORIA = 5
 
 /**
- * Redondeo a medio hacia arriba, corrigiendo antes el error de coma flotante.
- * `toPrecision(15)` recupera el decimal que el usuario escribió antes de que
- * `Math.round` decida sobre un 4.999999999.
- */
-function redondearMedioArriba(valor: number, decimales: number): number {
-  const factor = 10 ** decimales
-  return Math.round(Number((valor * factor).toPrecision(15))) / factor
-}
-
-/** Redondeo hacia arriba a la décima, para lo que HACE FALTA obtener. */
-function techoDecima(valor: number): number {
-  return Math.ceil(Number((valor * 10).toPrecision(15))) / 10
-}
-
-/**
- * Aporte ponderado de un parcial (Art. 40).
- *
- * «Las ponderaciones de cada evaluación se calcularán sobre esta base,
- * aproximando con dos dígitos decimales»: se aproxima CADA aporte antes de
- * sumar, no el total (design.md, D4 — es interpretación nuestra). Con pesos
- * como 33,33 % la diferencia son centésimas, y las centésimas deciden en la
- * frontera del 4,50.
- *
- * Un parcial en condición NP aporta cero y NO devuelve su peso al reparto
- * (Art. 31, Parágrafo Primero): no presentarse gasta la ponderación.
- */
-export function aportePonderado(p: Parcial): number {
-  if (p.np === true) return 0
-  if (p.nota === null) return 0
-  return redondearMedioArriba((p.nota * p.peso) / 100, 2)
-}
-
-/** Suma de los aportes de los parciales ya evaluados. */
-export function acumulado(plan: PlanEvaluacion): number {
-  return redondearMedioArriba(
-    plan.parciales.reduce((a, p) => a + aportePonderado(p), 0),
-    2,
-  )
-}
-
-/** Ponderación total que aún está en juego. */
-export function pesoPendiente(plan: PlanEvaluacion): number {
-  return redondearMedioArriba(
-    plan.parciales.filter(estaPendiente).reduce((a, p) => a + p.peso, 0),
-    2,
-  )
-}
-
-/**
- * Convierte una sumatoria ponderada en calificación definitiva.
- *
- * Art. 41: cincuenta o más centésimas suben a la unidad inmediata superior.
- * Art. 39: la escala es de 1 a 9.
- *
- * El acotado inferior a 1 absorbe el Art. 31, Parágrafo Segundo —si todas las
- * parciales son NP la suma es cero y la definitiva queda en uno— sin
- * necesidad de un caso especial.
+ * Convierte una calificación de la escala 1,0–9,0 a definitiva entera 1–9
+ * (Art. 41: cincuenta o más centésimas suben a la unidad inmediata superior).
  */
 export function definitivaDeSuma(suma: number): number {
   const redondeada = Math.floor(Number((suma + 0.5).toPrecision(15)))
@@ -88,124 +28,59 @@ export function definitivaDeSuma(suma: number): number {
 }
 
 /**
- * Calificación definitiva del plan.
- *
- * Devuelve `null` si las ponderaciones no suman 100: normalizarlas produciría
- * un número silenciosamente equivocado (design.md, D6). También devuelve
- * `null` mientras queden parciales pendientes — eso todavía es una proyección,
- * no una definitiva.
+ * Promedio ponderado en escala 0–100 cuando el plan suma 100 % y todos
+ * los parciales tienen nota válida.
  */
-export function definitiva(plan: PlanEvaluacion): number | null {
+export function promedioPonderado(plan: PlanEvaluacion): number | null {
+  if (plan.parciales.length < MIN_PARCIALES || plan.parciales.length > MAX_PARCIALES) {
+    return null
+  }
   if (!sumaDePonderaciones(plan).completo) return null
-  if (plan.parciales.some(estaPendiente)) return null
-  return definitivaDeSuma(acumulado(plan))
-}
+  if (!plan.parciales.every(estaEvaluado)) return null
 
-export type Desenlace =
-  /** Ni con la calificación mínima en lo pendiente se pierde el objetivo. */
-  | 'asegurado'
-  /** Todavía depende de lo que falta. */
-  | 'en-juego'
-  /** Ni con 9,0 en todo lo pendiente se alcanza. */
-  | 'inalcanzable'
-
-export interface Necesario {
-  readonly objetivo: number
-  readonly desenlace: Desenlace
-  /** Calificación mínima uniforme en lo pendiente. `null` si no aplica. */
-  readonly nota: number | null
-  /** Sumatoria que hay que alcanzar: objetivo − 0,50 (Art. 41). */
-  readonly umbral: number
-}
-
-/**
- * Qué calificación hace falta, uniforme en todos los parciales pendientes,
- * para que la definitiva sea `objetivo`.
- *
- * El umbral es `objetivo − 0,50` y no `objetivo`: el Art. 41 redondea la
- * sumatoria, así que para sacar 5 basta con llegar a 4,50 (design.md, D2).
- * Es media unidad de margen que casi nadie considera al calcular a mano.
- */
-export function necesarioPara(plan: PlanEvaluacion, objetivo: number): Necesario {
-  const umbral = objetivo - 0.5
-  const falta = umbral - acumulado(plan)
-  const pendiente = pesoPendiente(plan)
-
-  if (pendiente === 0) {
-    // Nada por jugar: o ya se alcanzó o ya no.
-    return {
-      objetivo,
-      desenlace: falta <= 0 ? 'asegurado' : 'inalcanzable',
-      nota: null,
-      umbral,
-    }
-  }
-
-  const cruda = (falta * 100) / pendiente
-
-  // Ni con la calificación mínima en todo lo pendiente se baja del objetivo.
-  if (cruda <= NOTA_MINIMA) {
-    return { objetivo, desenlace: 'asegurado', nota: NOTA_MINIMA, umbral }
-  }
-  // Ni con la máxima se llega.
-  if (cruda > NOTA_MAXIMA) {
-    return { objetivo, desenlace: 'inalcanzable', nota: null, umbral }
-  }
-  return { objetivo, desenlace: 'en-juego', nota: techoDecima(cruda), umbral }
-}
-
-/** Lo necesario para cada calificación objetivo de 5 a 9. */
-export function tablaDeObjetivos(plan: PlanEvaluacion): Necesario[] {
-  const objetivos = []
-  for (let n = DEFINITIVA_APROBATORIA; n <= NOTA_MAXIMA; n++) {
-    objetivos.push(necesarioPara(plan, n))
-  }
-  return objetivos
-}
-
-export interface Rango {
-  readonly minima: number
-  readonly maxima: number
-}
-
-/**
- * Definitiva mínima y máxima todavía alcanzables: la que saldría con 1,0 en
- * todo lo pendiente y la que saldría con 9,0.
- */
-export function rangoAlcanzable(plan: PlanEvaluacion): Rango {
-  const base = acumulado(plan)
-  const pendiente = pesoPendiente(plan)
-  return {
-    minima: definitivaDeSuma(base + (NOTA_MINIMA * pendiente) / 100),
-    maxima: definitivaDeSuma(base + (NOTA_MAXIMA * pendiente) / 100),
-  }
+  const total = plan.parciales.reduce((acc, p) => acc + ((p.puntos ?? 0) * p.peso) / 100, 0)
+  return Math.round(Number((total * 100).toPrecision(15))) / 100
 }
 
 export interface Resultado {
-  /** Sumatoria de lo ya evaluado. */
-  readonly acumulado: number
-  /** Ponderación que sigue en juego. */
-  readonly pesoPendiente: number
-  /** Definitiva firme, o `null` si el plan está incompleto o quedan parciales. */
-  readonly definitiva: number | null
-  /** `false` mientras las ponderaciones no sumen 100. */
   readonly planCompleto: boolean
-  readonly rango: Rango
-  readonly objetivos: readonly Necesario[]
-  /** Desenlace respecto a aprobar, que es la pregunta que trae el usuario. */
-  readonly aprobar: Necesario
+  readonly cantidadValida: boolean
+  readonly todosEvaluados: boolean
+  /** Equivalencia en escala 1,0–9,0 según Tabla 1 (Art. 42), o `null` si falta algo. */
+  readonly notaEscala: number | null
+  /** Definitiva entera en escala 1–9 (Art. 41), o `null` si falta algo. */
+  readonly definitiva: number | null
+  readonly aprobada: boolean | null
 }
 
-/** Todo lo que la pantalla necesita, de una sola pasada. */
+/** Evalúa el plan completo y devuelve la equivalencia en escala 1–9. */
 export function evaluar(plan: PlanEvaluacion): Resultado {
-  const completo = sumaDePonderaciones(plan).completo
+  const planCompleto = sumaDePonderaciones(plan).completo
+  const cantidadValida =
+    plan.parciales.length >= MIN_PARCIALES && plan.parciales.length <= MAX_PARCIALES
+  const todosEvaluados = plan.parciales.length > 0 && plan.parciales.every(estaEvaluado)
+
+  const promedio100 = promedioPonderado(plan)
+  if (promedio100 === null) {
+    return {
+      planCompleto,
+      cantidadValida,
+      todosEvaluados,
+      notaEscala: null,
+      definitiva: null,
+      aprobada: null,
+    }
+  }
+
+  const notaEscala = notaDePorcentaje(promedio100)
+  const definitiva = definitivaDeSuma(notaEscala)
+
   return {
-    acumulado: acumulado(plan),
-    pesoPendiente: pesoPendiente(plan),
-    definitiva: definitiva(plan),
-    planCompleto: completo,
-    rango: rangoAlcanzable(plan),
-    objetivos: tablaDeObjetivos(plan),
-    aprobar: necesarioPara(plan, DEFINITIVA_APROBATORIA),
+    planCompleto,
+    cantidadValida,
+    todosEvaluados,
+    notaEscala,
+    definitiva,
+    aprobada: definitiva >= DEFINITIVA_APROBATORIA,
   }
 }
